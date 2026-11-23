@@ -37,6 +37,7 @@ async function main() {
     ...RENAMED.map((r) => `${r.grade}-${r.quarter}`),
     ...REMOVED.map((r) => `${r.grade}-${r.quarter}`),
   ]);
+  const removedTopics: { title: string; quarterId: number }[] = [];
   for (const k of qKeys) {
     const [g, q] = k.split("-").map(Number);
     const titles = (CURRICULUM as Record<string, Record<string, string[]>>)[String(g)]?.[String(q)] ?? [];
@@ -65,19 +66,23 @@ async function main() {
       else if (found.order !== i + 1 || found.section !== section) await db.topic.update({ where: { id: found.id }, data: { order: i + 1, section } });
     }
 
-    for (const r of removed) {
-      const t = await db.topic.findFirst({
-        where: { title: r.title, quarterId: quarter.id },
-        include: { _count: { select: { materials: true, assessments: true, games: true } } },
-      });
-      if (!t) continue;
-      if (t._count.materials + t._count.assessments + t._count.games === 0) await db.topic.delete({ where: { id: t.id } });
-      else console.log(`Өшірілмеді (материалы бар): ${r.title}`);
-    }
+    // Алынған тақырыптар манифесттегі "remove" жазбалары орындалғаннан кейін өшіріледі
+    // (сол тақырыптағы ескі материалдар алдымен өшуі керек).
+    removedTopics.push(...removed.map((r) => ({ ...r, quarterId: quarter.id })));
     await state.mark(`q:${k}`, hash);
   }
 
   await importContent(db, state);
+
+  for (const r of removedTopics) {
+    const t = await db.topic.findFirst({
+      where: { title: r.title, quarterId: r.quarterId },
+      include: { _count: { select: { materials: true, assessments: true, games: true } } },
+    });
+    if (!t) continue;
+    if (t._count.materials + t._count.assessments + t._count.games === 0) await db.topic.delete({ where: { id: t.id } });
+    else console.log(`Өшірілмеді (материалы бар): ${r.title}`);
+  }
   await importGames(db, state);
 
   // Бірінші әкімші тек осы жерде, ортаның айнымалылары арқылы жасалады.
