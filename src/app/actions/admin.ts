@@ -312,3 +312,18 @@ export async function deleteComment(id: string) {
   revalidatePath("/admin/comments");
   revalidateTag(CATALOG_TAG);
 }
+
+/** Артық файлдарды тазалау (әкімші «Артық файлдар» беті). */
+export async function runStorageCleanup(): Promise<{ error?: string }> {
+  const u = await assertAdmin();
+  try {
+    const { applyCleanup, mb } = await import("@/lib/cleanup");
+    const r = await applyCleanup(db);
+    await log(u.id, "storage.cleanup", `${r.files} файл, ${r.rows} материал, ${mb(r.freed)}`);
+  } catch (e) {
+    return { error: `Тазалау кезінде қате: ${(e as Error).message}` };
+  }
+  revalidateTag(CATALOG_TAG);
+  revalidatePath("/admin/cleanup");
+  return {};
+}

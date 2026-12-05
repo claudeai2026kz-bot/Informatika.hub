@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, Layers, ListTree, ClipboardCheck, Gamepad2, MessageSquare, ArrowLeft } from "lucide-react";
+import { LayoutDashboard, Users, Layers, ListTree, ClipboardCheck, Gamepad2, MessageSquare, ArrowLeft, HardDrive } from "lucide-react";
 import Logo from "../Logo";
 
 const LINKS = [
@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/admin/assessments", label: "БЖБ / ТЖБ", i: ClipboardCheck },
   { href: "/admin/games", label: "Ойындар", i: Gamepad2 },
   { href: "/admin/comments", label: "Пікірлер", i: MessageSquare },
+  { href: "/admin/cleanup", label: "Артық файлдар", i: HardDrive },
 ];
 
 export default function AdminNav({ name }: { name: string }) {
