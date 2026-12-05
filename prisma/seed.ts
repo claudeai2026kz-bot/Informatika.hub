@@ -32,6 +32,13 @@ async function main() {
   // Тақырыптар тізімі әр тоқсан үшін тек кодтағы тізім өзгергенде ғана қолданылады.
   // Әйтпесе әкімші сайттан өзгерткен тақырыптар (атауы, реті, жойылғаны) сақталады.
   const state = await loadSeedState(db);
+
+  // 2026-12: робот дауысы әдепкіде өшірулі. Бар аккаунттарда бір рет өшіреміз,
+  // кейін әр мұғалім баптаулардан өзі қосады (бұл қадам қайта орындалмайды).
+  if (!state.has("voice-default-off")) {
+    await db.user.updateMany({ data: { voiceOn: false } });
+    await state.mark("voice-default-off");
+  }
   const qKeys = new Set<string>([
     ...Object.entries(CURRICULUM).flatMap(([g, qs]) => Object.keys(qs).map((q) => `${g}-${q}`)),
     ...RENAMED.map((r) => `${r.grade}-${r.quarter}`),

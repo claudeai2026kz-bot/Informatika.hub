@@ -34,7 +34,7 @@ export default function AuthGuide({ compact = false, dark = false }: { compact?:
   const [shown, setShown] = useState("");
   const [talking, setTalking] = useState(false);
   const [wave, setWave] = useState(true);
-  const [mute, setMute] = useState(false);
+  const [mute, setMute] = useState(true);
   const spokeRef = useRef(false);
   const idxRef = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

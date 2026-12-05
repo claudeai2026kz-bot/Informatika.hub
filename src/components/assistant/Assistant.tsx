@@ -29,7 +29,7 @@ export default function Assistant({ soundOn = true, accountVoice }: { soundOn?: 
     { from: "bot", text: "Сәлеметсіз бе! Мен Informatika Hub көмекшісімін 🤖 Қандай материал керек? Сыныпты, тоқсанды және тақырыпты жазыңыз." },
   ]);
   const [intro, setIntro] = useState<"none" | "center" | "leaving">("none");
-  const [voice, setVoice] = useState(true);
+  const [voice, setVoice] = useState(false);
   const [listening, setListening] = useState(false);
   const [canListen, setCanListen] = useState(false);
   const recRef = useRef<Rec | null>(null);
@@ -44,13 +44,12 @@ export default function Assistant({ soundOn = true, accountVoice }: { soundOn?: 
     idle(() => preloadVoice());
     // Кірген пайдаланушының аккаунттағы таңдауы осы құрылғыдағыдан басым
     if (accountVoice !== undefined && accountVoice === voiceOff()) setVoiceOff(!accountVoice);
-    try { setVoice(localStorage.getItem("ihub-voice") !== "off"); } catch { /* */ }
+    setVoice(!voiceOff());
     let seen = false;
     try { seen = sessionStorage.getItem("ihub-welcome") === "1"; sessionStorage.setItem("ihub-welcome", "1"); } catch { /* */ }
     if (seen) return;
     setIntro("center");
-    let off = false;
-    try { off = localStorage.getItem("ihub-voice") === "off"; } catch { /* */ }
+    const off = voiceOff();
     const t0 = setTimeout(() => { if (soundOn && !off) speak(t(WELCOME)); }, 700);
     const t1 = setTimeout(() => setIntro("leaving"), 6500);
     const t2 = setTimeout(() => setIntro("none"), 7400);

@@ -187,12 +187,14 @@ export function preloadVoice() {
   void manifest();
 }
 
-export function voiceOff() { try { return localStorage.getItem("ihub-voice") === "off"; } catch { return false; } }
+/** Робот дауысы әдепкіде өшірулі: пайдаланушы баптаулардан өзі қосады. */
+const VOICE_KEY = "ihub-voice-v2";
+export function voiceOff() { try { return localStorage.getItem(VOICE_KEY) !== "on"; } catch { return true; } }
 
 /** Робот дауысын қосады/өшіреді: таңдау осы құрылғыда сақталады, ашық тұрған робот бірден біледі. */
 export const VOICE_EVENT = "ihub-voice";
 export function setVoiceOff(off: boolean) {
-  try { localStorage.setItem("ihub-voice", off ? "off" : "on"); } catch { /* */ }
+  try { localStorage.setItem(VOICE_KEY, off ? "off" : "on"); } catch { /* */ }
   if (off) stopSpeaking();
   try { window.dispatchEvent(new CustomEvent(VOICE_EVENT, { detail: { off } })); } catch { /* */ }
 }
