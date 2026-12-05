@@ -39,6 +39,11 @@ async function main() {
     await db.user.updateMany({ data: { voiceOn: false } });
     await state.mark("voice-default-off");
   }
+  // 2026-12: сайт әдепкіде түнгі режимде. Бұрын «Қарапайым режим» сақталған аккаунттарды бір рет түнгіге ауыстырамыз.
+  if (!state.has("theme-default-dark")) {
+    await db.user.updateMany({ where: { theme: "light" }, data: { theme: null } });
+    await state.mark("theme-default-dark");
+  }
   const qKeys = new Set<string>([
     ...Object.entries(CURRICULUM).flatMap(([g, qs]) => Object.keys(qs).map((q) => `${g}-${q}`)),
     ...RENAMED.map((r) => `${r.grade}-${r.quarter}`),

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BookOpen, Check, Languages, Moon, Sun } from "lucide-react";
-import { LANGS, THEMES, THEME_COOKIE, isTheme, type Theme } from "@/lib/i18n";
+import { DEFAULT_THEME, LANGS, THEMES, THEME_COOKIE, isTheme, type Theme } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/client";
 import { setPrefs } from "@/app/actions/prefs";
 
@@ -14,7 +14,7 @@ const THEME_META: Record<Theme, { label: string; icon: typeof Sun }> = {
 
 function currentTheme(): Theme {
   const v = typeof document !== "undefined" ? document.documentElement.dataset.theme : undefined;
-  return isTheme(v) ? v : "light";
+  return isTheme(v) ? v : DEFAULT_THEME;
 }
 
 /** Режим (қарапайым / түнгі / оқу) және тіл (ҚАЗ / РУС / ENG) ауыстырғышы. */
@@ -22,7 +22,7 @@ export default function PrefsSwitcher({ tone = "dark", full = false }: { tone?: 
   const t = useT();
   const lang = useLang();
   const router = useRouter();
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<Theme>(DEFAULT_THEME);
   const [open, setOpen] = useState(false);
   const [, start] = useTransition();
   const ref = useRef<HTMLDivElement>(null);

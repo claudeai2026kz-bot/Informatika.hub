@@ -15,8 +15,8 @@ export const LANG_COOKIE = "ih_lang";
 
 export const THEMES = ["light", "dark", "read"] as const;
 export type Theme = (typeof THEMES)[number];
-export const DEFAULT_THEME: Theme = "light";
-export const THEME_COOKIE = "ih_theme";
+export const DEFAULT_THEME: Theme = "dark"; // 2026-12: сайт әдепкіде түнгі режимде ашылады
+export const THEME_COOKIE = "ih_theme2"; // жаңа атау: бәріне бір рет түнгі режим қолданылады
 
 const DICTS: Record<Exclude<Lang, "kk">, Record<string, string>> = { ru, en };
 
