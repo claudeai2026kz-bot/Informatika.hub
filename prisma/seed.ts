@@ -96,6 +96,13 @@ async function main() {
     await state.mark("9-3-sort-games-move");
   }
 
+  // 2026-12: 10-1 тек 5 сабақ қалды — алынған тақырыптардағы ойындар тақырыпсыз «Ойындар» бөлімінде қалады.
+  if (!state.has("10-1-removed-games-detach")) {
+    const titles = REMOVED.filter((r) => r.grade === 10 && r.quarter === 1).map((r) => r.title);
+    await db.game.updateMany({ where: { topic: { title: { in: titles }, quarter: { gradeId: 10, number: 1 } } }, data: { topicId: null } });
+    await state.mark("10-1-removed-games-detach");
+  }
+
   for (const r of removedTopics) {
     const t = await db.topic.findFirst({
       where: { title: r.title, quarterId: r.quarterId },

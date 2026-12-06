@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IP-детектив</title>
+<style>
+:root{
+  --bg:#0d1324; --bg2:#141c33; --card:#1a2440; --line:#2c3a63; --text:#eef2ff; --muted:#a4b0d6;
+  --acc:#45d4ff; --acc2:#8b7bff; --good:#3ddc84; --bad:#ff6b7a; --warn:#ffc857;
+  --c1:#45d4ff; --c2:#ffc857; --c3:#3ddc84;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(1200px 600px at 80% -10%,#24306066,transparent),radial-gradient(900px 500px at -10% 110%,#3a2a7a55,transparent),var(--bg);
+  color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 40px;min-height:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hud{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-weight:700;font-size:.92rem;white-space:nowrap}
+.pill b{color:var(--acc)}
+.hearts{letter-spacing:2px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:4px 0 14px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .4s}
+.timer{height:5px;background:#ffffff14;border-radius:99px;overflow:hidden;margin:0 0 12px}
+.timer i{display:block;height:100%;background:var(--warn);width:100%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 10px 30px #0006}
+.hero{text-align:center;padding:26px 20px}
+.logo{font-size:3.2rem;line-height:1}
+h1{font-size:1.7rem;margin:10px 0 6px}
+h2{font-size:1.25rem;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 16px}
+.levels{display:grid;gap:10px;margin:18px 0;text-align:left}
+.lv{display:flex;gap:12px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.lv .n{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#0b1020}
+.lv small{color:var(--muted);display:block}
+.btn{display:inline-block;border:0;border-radius:14px;padding:14px 22px;font-weight:800;font-size:1.05rem;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#0b1020}
+.btn.ghost{background:var(--bg2);color:var(--text);border:1px solid var(--line)}
+input.name{width:100%;max-width:340px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font:inherit;margin:4px 0 14px;text-align:center}
+.tag{display:inline-block;font-size:.8rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
+.scene{font-size:1.15rem;font-weight:600;margin:6px 0 16px;min-height:3em}
+.msg{background:#0b1020;border:1px solid var(--line);border-radius:14px;padding:14px;margin:6px 0 16px;font-size:1rem}
+.msg .from{color:var(--muted);font-size:.85rem;margin-bottom:6px}
+.msg .link{color:var(--acc);word-break:break-all;text-decoration:underline}
+.opts{display:grid;gap:10px}
+.opts.three{grid-template-columns:repeat(3,1fr)}
+.opts.two{grid-template-columns:1fr 1fr}
+.opts.four{grid-template-columns:1fr 1fr}
+@media(max-width:560px){.opts.three{grid-template-columns:1fr}}
+.opt{background:var(--bg2);border:2px solid var(--line);border-radius:14px;padding:14px;text-align:left;font-weight:700;transition:transform .08s,border-color .2s}
+.opt:hover{border-color:var(--acc)}
+.opt:active{transform:scale(.98)}
+.opt .ic{font-size:1.5rem;display:block;margin-bottom:4px}
+.opt small{display:block;color:var(--muted);font-weight:500;font-size:.83rem}
+.opt.c1 .ic{color:var(--c1)} .opt.c2 .ic{color:var(--c2)} .opt.c3 .ic{color:var(--c3)}
+.opt.right{border-color:var(--good);background:#143a2a}
+.opt.wrong{border-color:var(--bad);background:#3a1620}
+.opt[disabled]{cursor:default}
+.fb{margin-top:14px;border-radius:14px;padding:12px 14px;font-size:.98rem;display:none}
+.fb.show{display:block;animation:pop .25s}
+.fb.ok{background:#143a2a;border:1px solid var(--good)}
+.fb.no{background:#3a1620;border:1px solid var(--bad)}
+.fb b{display:block;margin-bottom:2px}
+.next{margin-top:14px;text-align:right}
+.combo{color:var(--warn);font-weight:800}
+.center{text-align:center}
+.stars{font-size:2.4rem;margin:6px 0}
+.cert{border:3px solid transparent;border-radius:20px;padding:24px 18px;text-align:center;
+  background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--acc),var(--acc2),var(--warn)) border-box}
+.cert .who{font-size:1.5rem;font-weight:800;margin:6px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.st{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px}
+.st b{display:block;font-size:1.4rem}
+.st span{color:var(--muted);font-size:.8rem}
+.review{text-align:left;margin-top:16px}
+.review li{margin:6px 0;color:var(--muted)}
+.review li b{color:var(--text)}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes pop{from{transform:scale(.97);opacity:0}to{transform:none;opacity:1}}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--warn);color:#1a1300;font-weight:800;padding:8px 16px;border-radius:99px;box-shadow:0 6px 20px #0008;display:none;z-index:5}
+.toast.show{display:block;animation:pop .25s}
+footer{color:var(--muted);text-align:center;font-size:.8rem;margin-top:18px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+const G={logo:"🔢🕵️",name:"IP-детектив",title:"IP-детектив",
+sub:"«IP-адрестер» тақырыбы бойынша ойын · 10-сынып",
+footer:"Информатика · 10-сынып · 1-тоқсан · 3-сабақ",
+ranks:["IP-стажер","IP-детектив","IP-сарапшы"],win:"Құттықтаймыз! Барлық мекенжай тексерілді!",
+levels:[
+ {key:"valid",title:"1-деңгей. Дұрыс па, қате ме?",short:"IPv4 мекенжайын тексер",icon:"🔍",
+  intro:"IPv4 мекенжайы нүктемен бөлінген 4 саннан тұрады, әр сан 0-ден 255-ке дейін. Мекенжай дұрыс па?",
+  opts:[["c3","✅","Дұрыс IPv4","ереже сақталған"],["c2","❌","Қате","ереже бұзылған"]],
+  q:[
+   ["192.168.0.15",0,"4 сан, әрқайсысы 0–255 аралығында. Дұрыс."],
+   ["10.0.300.1",1,"300 саны 255-тен үлкен. Қате."],
+   ["172.16.5",1,"Тек 3 сан бар, ал 4 сан болуы керек. Қате."],
+   ["8.8.8.8",0,"4 сан, бәрі 0–255 аралығында. Дұрыс."],
+   ["256.10.10.1",1,"256 саны 255-тен үлкен. Қате."],
+   ["127.0.0.1",0,"4 сан, бәрі ереже бойынша. Дұрыс."],
+   ["192.168.1.1.5",1,"5 сан бар, ал 4 болуы керек. Қате."],
+   ["10.20.30.40",0,"4 сан, бәрі 0–255 аралығында. Дұрыс."]
+  ]},
+ {key:"bin",title:"2-деңгей. Екілікке аудар",short:"Октетті 8 битпен жаз",icon:"💡",multi:true,
+  intro:"IP-мекенжайдың әр саны (октет) 8 биттен тұрады. Ондық санның дұрыс екілік жазылуын таңда.",
+  q:[
+   ["192 = ?",["10100000","11000000","11100000"],1,"192 = 128 + 64 → 11000000."],
+   ["168 = ?",["10101000","10001010","10110000"],0,"168 = 128 + 32 + 8 → 10101000."],
+   ["255 = ?",["11111110","10000000","11111111"],2,"255 = 128+64+32+16+8+4+2+1 → 11111111."],
+   ["10 = ?",["00000101","00001010","00010100"],1,"10 = 8 + 2 → 00001010."],
+   ["1 = ?",["00000001","10000000","00000011"],0,"1 → 00000001."],
+   ["64 = ?",["00100000","01100000","01000000"],2,"64 → 01000000."]
+  ]},
+ {key:"v46",title:"3-деңгей. IPv4 әлде IPv6?",short:"Нұсқаларды ажырат",icon:"🔁",
+  intro:"Мекенжай немесе сипаттама IPv4-ке тиесілі ме, әлде IPv6-ға ма?",
+  opts:[["c1","4️⃣","IPv4","32 бит"],["c3","6️⃣","IPv6","128 бит"]],
+  q:[
+   ["2001:0db8:85a3::8a2e:0370:7334",1,"Он алтылық сандар, қос нүктемен бөлінген – IPv6."],
+   ["192.168.10.5",0,"Нүктемен бөлінген 4 ондық сан – IPv4."],
+   ["32 биттен тұрады.",0,"IPv4 мекенжайының ұзындығы – 32 бит."],
+   ["128 биттен тұрады.",1,"IPv6 мекенжайының ұзындығы – 128 бит."],
+   ["Он алтылық сандармен жазылып, қос нүктемен бөлінеді.",1,"Бұл – IPv6 жазылу пішімі."],
+   ["Шамамен 4,3 миллиард мекенжай береді, олар таусылуға жақын.",0,"2³² ≈ 4,3 млрд – IPv4. Осы жетіспеушіліктен IPv6 енгізілді."]
+  ]}
+]};
+
+window.GAMECFG=G;
+const LEVELS=G.levels;
+const TIME=20; // seconds per question
+const app=document.getElementById("app"), toastEl=document.getElementById("toast");
+let S;
+function reset(name){S={name:name||"",lv:0,qi:0,score:0,lives:3,combo:0,best:0,right:0,total:0,mistakes:[],timer:null,t0:0,answered:false};}
+function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}return e;}
+function toast(t){toastEl.textContent=t;toastEl.classList.remove("show");void toastEl.offsetWidth;toastEl.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove("show"),1300);}
+const totalQ=LEVELS.reduce((a,l)=>a+l.q.length,0);
+function done(){let d=0;for(let i=0;i<S.lv;i++)d+=LEVELS[i].q.length;return d+S.qi;}
+
+function start(){
+  reset();
+  const inp=h("input",{class:"name",type:"text",maxlength:40,placeholder:"Аты-жөнің","aria-label":"Аты-жөнің"});
+  app.replaceChildren(h("div",{class:"card hero"},
+    h("div",{class:"logo"},G.logo),
+    h("h1",null,G.name),
+    h("p",{class:"sub"},G.sub),
+    h("div",{class:"levels"},LEVELS.map((l,i)=>h("div",{class:"lv"},h("div",{class:"n"},i+1),h("div",null,h("b",null,l.icon+" "+l.title.replace(/^\d-деңгей\. /,"")),h("small",null,l.short+" · "+l.q.length+" сұрақ"))))),
+    h("p",{class:"sub"},"Әр сұраққа "+TIME+" секунд. Дұрыс жауап – 100 ұпай, жылдамдық үшін бонус, қатарынан дұрыс жауаптар үшін комбо! Сенде 3 өмір бар ❤️❤️❤️"),
+    inp,h("br"),
+    h("button",{class:"btn",onclick:()=>{reset(inp.value.trim());levelIntro();}},"Ойынды бастау ▶")),
+    h("footer",null,G.footer));
+  inp.focus();
+}
+function levelIntro(){
+  const l=LEVELS[S.lv];
+  app.replaceChildren(hud(),h("div",{class:"card hero"},h("div",{class:"logo"},l.icon),h("h2",null,l.title),h("p",{class:"sub"},l.intro),h("button",{class:"btn",onclick:ask},"Бастадық!")));
+}
+function hud(){
+  return h("div",null,
+    h("div",{class:"hud"},
+      h("span",{class:"pill"},"Ұпай: ",h("b",{id:"sc"},S.score)),
+      h("span",{class:"pill"},S.combo>=2?h("span",{class:"combo"},"🔥 Комбо ×"+S.combo):"Деңгей "+(S.lv+1)+"/"+LEVELS.length),
+      h("span",{class:"pill hearts","aria-label":"Өмір: "+S.lives},"❤️".repeat(S.lives)+"🤍".repeat(3-S.lives))),
+    h("div",{class:"bar","aria-hidden":"true"},h("i",{style:"width:"+(done()/totalQ*100)+"%"})));
+}
+function ask(){
+  const l=LEVELS[S.lv],q=l.q[S.qi];S.answered=false;
+  const card=h("div",{class:"card"});
+  card.append(h("div",{class:"tag"},l.title+" · "+(S.qi+1)+"/"+l.q.length));
+  const tm=h("div",{class:"timer"},h("i",{id:"ti"}));card.append(tm);
+  let opts;
+  if(l.key==="phish"){
+    const m=q[0];
+    card.append(h("div",{class:"msg"},h("div",{class:"from"},"✉️ "+m.f),h("div",null,m.t),m.l?h("div",{class:"link"},m.l):null));
+    opts=l.opts.map((o,i)=>[o[0],o[1],o[2],o[3],i]);
+  }else if(l.multi){
+    card.append(h("div",{class:"scene"},(l.mark||"❓ ")+q[0]));
+    opts=q[1].map((t,i)=>["",l.optIcon||"🔹",t,"",i]);
+  }else{
+    card.append(h("div",{class:"scene"},(l.mark||"❓ ")+q[0]));
+    opts=l.opts.map((o,i)=>[o[0],o[1],o[2],o[3],i]);
+  }
+  const correct=l.multi?q[2]:q[1], expl=l.multi?q[3]:q[2];
+  const box=h("div",{class:"opts "+(l.multi?"":(opts.length===3?"three":opts.length===4?"four":"two"))});
+  opts.forEach(o=>box.append(h("button",{class:"opt "+o[0],"data-i":o[4],onclick:e=>answer(o[4],correct,expl,box,card)},h("span",{class:"ic"},o[1]),o[2],o[3]?h("small",null,o[3]):null)));
+  card.append(box,h("div",{class:"fb",id:"fb"}),h("div",{class:"next",id:"nx"}));
+  app.replaceChildren(hud(),card);
+  S.t0=performance.now();clearInterval(S.timer);
+  S.timer=setInterval(()=>{const el=document.getElementById("ti");if(!el)return;const left=Math.max(0,TIME-(performance.now()-S.t0)/1000);el.style.width=(left/TIME*100)+"%";if(left<=0)answer(-1,correct,expl,box,card);},100);
+}
+function answer(i,correct,expl,box,card){
+  if(S.answered)return;S.answered=true;clearInterval(S.timer);
+  const secs=(performance.now()-S.t0)/1000,ok=i===correct,l=LEVELS[S.lv];
+  S.total++;
+  box.querySelectorAll(".opt").forEach(b=>{b.disabled=true;const bi=+b.dataset.i;if(bi===correct)b.classList.add("right");else if(bi===i)b.classList.add("wrong");});
+  const fb=document.getElementById("fb");
+  if(ok){
+    S.right++;S.combo++;S.best=Math.max(S.best,S.combo);
+    const bonus=Math.round(Math.max(0,TIME-secs)*3),cb=S.combo>=2?25*(S.combo-1):0,pts=100+bonus+cb;S.score+=pts;
+    fb.className="fb show ok";fb.replaceChildren(h("b",null,"✅ Дұрыс! +"+pts+" ұпай"+(cb?" (комбо +"+cb+")":"")),expl);
+    if(S.combo>=3)toast("🔥 Комбо ×"+S.combo+"!");
+  }else{
+    S.combo=0;S.lives--;card.classList.add("shake");
+    const qq=l.q[S.qi];S.mistakes.push((l.key==="phish"?qq[0].t:qq[0]));
+    fb.className="fb show no";fb.replaceChildren(h("b",null,i<0?"⏰ Уақыт бітті! −1 ❤️":"❌ Қате! −1 ❤️"),expl);
+  }
+  document.getElementById("sc").textContent=S.score;
+  const hearts=document.querySelector(".hearts");if(hearts)hearts.textContent="❤️".repeat(S.lives)+"🤍".repeat(3-S.lives);
+  const nx=document.getElementById("nx");
+  let label="Келесі ▶",fn=nextQ;
+  if(S.lives<=0){label="Нәтижені көру";fn=()=>finish(false);}
+  else if(S.qi===l.q.length-1&&S.lv===LEVELS.length-1){label="Нәтижені көру 🏆";fn=()=>finish(true);}
+  else if(S.qi===l.q.length-1){label="Келесі деңгей ▶";}
+  const b=h("button",{class:"btn",onclick:fn},label);nx.replaceChildren(b);b.focus();
+}
+function nextQ(){
+  const l=LEVELS[S.lv];
+  if(S.qi<l.q.length-1){S.qi++;ask();}
+  else{S.lv++;S.qi=0;toast("🎉 "+S.lv+"-деңгей өтілді!");levelIntro();}
+}
+function finish(won){
+  clearInterval(S.timer);
+  const pct=Math.round(S.right/totalQ*100);
+  const rank=pct>=85?[G.ranks[2],"⭐⭐⭐"]:pct>=60?[G.ranks[1],"⭐⭐"]:[G.ranks[0],"⭐"];
+  const card=h("div",{class:"cert"},
+    h("div",{class:"logo"},won?"🏆":"💔"),
+    h("h2",null,won?G.win:"Өмір таусылды… Тағы бір рет байқап көр!"),
+    h("div",{class:"stars"},rank[1]),
+    h("div",{class:"sub",style:"margin:0"},"Атағың:"),
+    h("div",{class:"who"},rank[0]),
+    S.name?h("div",{class:"sub"},S.name):null,
+    h("div",{class:"grid3"},
+      h("div",{class:"st"},h("b",null,S.score),h("span",null,"ұпай")),
+      h("div",{class:"st"},h("b",null,S.right+"/"+totalQ),h("span",null,"дұрыс жауап")),
+      h("div",{class:"st"},h("b",null,"×"+S.best),h("span",null,"ең ұзын комбо"))),
+    S.mistakes.length?h("div",{class:"review"},h("b",null,"Қайталап шық:"),h("ul",null,S.mistakes.map(m=>h("li",null,m)))):h("p",null,"Бірде-бір қате жоқ – керемет! 👏"),
+    h("p",{class:"sub"},"Нәтижеңнің скриншотын алып, Classroom-ға жүкте."),
+    h("button",{class:"btn",onclick:start},"Қайта ойнау ↻"));
+  app.replaceChildren(card);
+}
+start();
+})();
+</script>
+</body>
+</html>
