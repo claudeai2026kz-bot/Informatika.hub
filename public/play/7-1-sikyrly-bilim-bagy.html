@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сиқырлы білім бағы</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;background:#eef3f8;padding:16px}
+.wrap{max-width:1100px;margin:0 auto;border-radius:28px;overflow:hidden;position:relative;
+ background:linear-gradient(180deg,#4facfe 0%,#2bd2ff 55%,#2fe08a 56%,#1aa58a 100%);
+ box-shadow:0 10px 30px rgba(0,0,0,.2);padding:22px 22px 28px}
+h1{text-align:center;color:#fff;font-size:clamp(26px,4.5vw,46px);text-shadow:0 3px 8px rgba(0,0,0,.25)}
+.sub{display:block;width:fit-content;margin:10px auto 0;background:rgba(255,255,255,.3);color:#fff;
+ font-weight:700;padding:8px 20px;border-radius:20px;text-align:center}
+.main{display:flex;gap:24px;flex-wrap:wrap;margin-top:18px;align-items:flex-end}
+.scene{flex:1 1 420px;position:relative;height:460px;min-width:300px}
+.trunk{position:absolute;left:50%;bottom:0;width:100px;height:190px;margin-left:-50px;
+ background:linear-gradient(90deg,#6d4c41,#8d6e63,#6d4c41);clip-path:polygon(18% 0,82% 0,100% 100%,0 100%)}
+.crown{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6be04f,#3dbb2c)}
+.c1{width:260px;height:260px;left:50%;margin-left:-190px;top:70px}
+.c2{width:250px;height:250px;left:50%;margin-left:-30px;top:90px}
+.c3{width:300px;height:300px;left:50%;margin-left:-150px;top:10px;z-index:1}
+.items{position:absolute;inset:0;z-index:2;pointer-events:none}
+.it{position:absolute;font-size:34px;line-height:1;transform:translate(-50%,-50%);
+ filter:drop-shadow(0 3px 3px rgba(0,0,0,.3));animation:pop .45s ease-out}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(0)}70%{transform:translate(-50%,-50%) scale(1.4)}100%{transform:translate(-50%,-50%) scale(1)}}
+.panel{flex:1 1 300px;background:rgba(255,255,255,.92);border-radius:26px;padding:22px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.btn{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:20px;padding:16px 20px;margin-bottom:14px;
+ font-size:20px;font-weight:700;color:#fff;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.2);transition:transform .1s}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:scale(.97)}
+.btn span{font-size:30px}
+.b1{background:linear-gradient(90deg,#0fc84f,#5ae01f)}
+.b2{background:linear-gradient(90deg,#ff3d81,#ff7aa8)}
+.b3{background:linear-gradient(90deg,#ff7a00,#ffb300)}
+.stats{background:#eef0f4;border-radius:18px;padding:14px 16px;margin-top:6px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-weight:700;color:#37474f}
+.row b{background:#fff;border-radius:10px;min-width:48px;text-align:center;padding:5px 10px;font-size:20px}
+.total{border-top:2px dashed #cfd6de;margin-top:6px;padding-top:12px}
+.clear{width:100%;margin-top:10px;border:0;border-radius:12px;padding:12px;background:#e74c3c;color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+@media(max-width:700px){.scene{height:400px}.c3{width:240px;height:240px;margin-left:-120px}.c1{width:200px;height:200px;margin-left:-150px;top:80px}.c2{width:200px;height:200px;margin-left:-50px;top:90px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>✨ Сиқырлы білім бағы ✨</h1>
+  <span class="sub">Сабақтан кейін өз әсерлеріңіздің ағашын өсіріңіз!</span>
+  <div class="main">
+    <div class="scene" id="scene">
+      <div class="trunk"></div>
+      <div class="crown c1"></div><div class="crown c2"></div><div class="crown c3"></div>
+      <div class="items" id="items"></div>
+    </div>
+    <div class="panel">
+      <button class="btn b1" onclick="add(0)"><span>🌿</span>Жаңа нәрсе үйрендім</button>
+      <button class="btn b2" onclick="add(1)"><span>🌺</span>Ұнады</button>
+      <button class="btn b3" onclick="add(2)"><span>🍊</span>Бұл пайдалы болады</button>
+      <div class="stats">
+        <div class="row"><span>🌿 Жаңа білім:</span><b id="n0">0</b></div>
+        <div class="row"><span>🌺 Әсерлер:</span><b id="n1">0</b></div>
+        <div class="row"><span>🍊 Пайда:</span><b id="n2">0</b></div>
+        <div class="row total"><span>🌳 Барлығы:</span><b id="nt">0</b></div>
+        <button class="clear" onclick="clr()">🗑 Бағты тазалау</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+var icons=["🌿","🌺","🍊"],cnt=[0,0,0];
+function pos(){
+  var s=document.getElementById("scene"),w=s.clientWidth,h=s.clientHeight;
+  var cx=w/2,cy=h*0.36,rx=Math.min(w*0.4,200),ry=h*0.3;
+  var a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random());
+  return [cx+Math.cos(a)*rx*r,cy+Math.sin(a)*ry*r];
+}
+function add(i){
+  cnt[i]++;
+  var p=pos(),e=document.createElement("div");
+  e.className="it";e.textContent=icons[i];
+  e.style.left=p[0]+"px";e.style.top=p[1]+"px";
+  document.getElementById("items").appendChild(e);
+  upd();
+}
+function upd(){
+  for(var i=0;i<3;i++)document.getElementById("n"+i).textContent=cnt[i];
+  document.getElementById("nt").textContent=cnt[0]+cnt[1]+cnt[2];
+}
+function clr(){cnt=[0,0,0];document.getElementById("items").innerHTML="";upd();}
+</script>
+</body>
+</html>

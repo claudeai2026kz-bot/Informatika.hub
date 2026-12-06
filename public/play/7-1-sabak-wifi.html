@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сабақ Wi-Fi</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Georgia,"Times New Roman",serif;background:#f4f6f8;padding:18px;color:#2c3e50}
+.card{max-width:1000px;margin:0 auto;background:#fff;border:1px solid #dde2e7;border-radius:22px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.12)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 22px;border-bottom:1px solid #e3e7eb}
+.logo{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700}
+.logo i{display:inline-block;width:34px;height:34px;border-radius:7px;background:#3b8bc9;position:relative}
+.logo i:before{content:"";position:absolute;left:7px;bottom:7px;width:20px;height:18px;
+ background:linear-gradient(90deg,#fff 3px,transparent 3px) 0 100%/6px 5px no-repeat,
+ linear-gradient(90deg,#fff 3px,transparent 3px) 0 100%/6px 9px no-repeat;}
+.net{font-family:Consolas,monospace;font-size:13px;color:#8a99a6;font-weight:700;letter-spacing:1px}
+.fs{background:#3498db;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit}
+.stage{background:radial-gradient(circle,#fff 30%,#eef0f4 100%);padding:24px 16px 20px;text-align:center}
+svg{width:min(420px,70vw);height:auto}
+.arc{fill:none;stroke:#e0e0e0;stroke-width:26;stroke-linecap:round;transition:all .4s}
+.hit{fill:none;stroke:transparent;stroke-width:48;stroke-linecap:round;pointer-events:all;cursor:pointer}
+.dot{fill:#e0e0e0;transition:all .4s}
+.lab{font-size:clamp(26px,4.8vw,46px);font-weight:700;margin-top:6px;transition:color .4s}
+.cnt{font-size:14px;font-weight:700;color:#95a5a6;margin-top:8px}
+.votes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:20px 0 6px}
+.v{border:0;border-radius:14px;padding:12px 16px;font-size:16px;font-weight:700;color:#fff;cursor:pointer;font-family:inherit;box-shadow:0 3px 8px rgba(0,0,0,.2);transition:transform .1s}
+.v:hover{transform:translateY(-2px)}.v:active{transform:scale(.96)}
+.v small{display:block;font-weight:400;font-size:12px;opacity:.9}
+.go{margin-top:14px;background:#2c3e50;color:#fff;border:0;border-radius:30px;padding:14px 30px;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.res{display:none;max-width:520px;margin:18px auto 0;background:#f5f7f9;border-radius:14px;padding:12px 18px;text-align:left}
+.res div{display:flex;justify-content:space-between;padding:5px 0;font-weight:700;font-size:15px}
+.rst{background:none;border:0;color:#7f8c8d;margin-top:10px;cursor:pointer;text-decoration:underline;font-size:14px;font-family:inherit}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="top">
+    <div class="logo"><i></i>Сабақ Wi-Fi</div>
+    <div class="net" id="net">NETWORK: READY</div>
+    <button class="fs" onclick="fs()">⛶ Толық экран</button>
+  </div>
+  <div class="stage">
+    <svg viewBox="0 0 400 330" id="wifi">
+      <path class="arc" id="a4" d="M30 120 Q200 -20 370 120"/>
+      <path class="arc" id="a3" d="M80 175 Q200 70 320 175"/>
+      <path class="arc" id="a2" d="M128 228 Q200 160 272 228"/>
+      <path class="arc" id="a1" d="M165 275 Q200 245 235 275"/>
+      <path class="dot" id="dot" d="M160 300 H240 A40 40 0 0 1 160 300 Z"/>
+      <g id="hits">
+        <path class="hit" data-k="5" d="M30 120 Q200 -20 370 120"/>
+        <path class="hit" data-k="4" d="M80 175 Q200 70 320 175"/>
+        <path class="hit" data-k="3" d="M128 228 Q200 160 272 228"/>
+        <path class="hit" data-k="2" d="M165 275 Q200 245 235 275"/>
+        <path class="hit" data-k="1" d="M150 292 H250 A50 50 0 0 1 150 292 Z" style="fill:transparent;stroke:none"/>
+      </g>
+    </svg>
+    <div class="lab" id="lab" style="color:#bdc3c7">Келесі…</div>
+    <div class="cnt" id="cnt">Жауап саны: 0</div>
+    <button class="go" onclick="speed()">🚀 Speedtest іске қосу (қорытынды)</button>
+    <div class="res" id="res"></div>
+    <button class="rst" onclick="reset()">Қайта бастау</button>
+  </div>
+</div>
+<script>
+var cols={5:"#3498db",4:"#2ecc71",3:"#f1c40f",2:"#e67e22",1:"#e74c3c"};
+var texts={5:"5G — ұшады! (Тамаша)",4:"Жақсы жылдамдық! (Сенімдімін)",3:"Қалыпты сигнал (Түсінікті)",2:"Әлсіз байланыс (Сұрақтарым бар)",1:"Сигнал жоғалды… (Түсінбедім)"};
+var votes={1:0,2:0,3:0,4:0,5:0};
+function total(){return votes[1]+votes[2]+votes[3]+votes[4]+votes[5];}
+function level(){var t=total(),s=0;for(var k=1;k<=5;k++)s+=k*votes[k];return Math.round(s/t);}
+function draw(L){
+  var c=cols[L],i;
+  for(i=1;i<=4;i++){
+    var e=document.getElementById("a"+i),on=(i<=L-1);
+    e.style.stroke=on?c:"#e0e0e0";
+    e.style.filter=on?"drop-shadow(0 0 8px "+c+")":"none";
+  }
+  var d=document.getElementById("dot");d.style.fill=c;d.style.filter="drop-shadow(0 0 8px "+c+")";
+  var l=document.getElementById("lab");l.textContent=texts[L];l.style.color=c;
+}
+var tm=null;
+function ready(){
+  for(var i=1;i<=4;i++){var e=document.getElementById("a"+i);e.style.stroke="#e0e0e0";e.style.filter="none";}
+  var d=document.getElementById("dot");d.style.fill="#e0e0e0";d.style.filter="none";
+  var l=document.getElementById("lab");l.textContent="Келесі…";l.style.color="#bdc3c7";
+  document.getElementById("net").textContent="NETWORK: READY";
+}
+function vote(k){
+  votes[k]++;
+  draw(k);
+  document.getElementById("cnt").textContent="Жауап саны: "+total();
+  document.getElementById("net").textContent="NETWORK: CONNECTED ("+k+"/5)";
+  if(tm)clearTimeout(tm);
+  tm=setTimeout(ready,2500);
+}
+var hs=document.querySelectorAll(".hit");
+for(var q=0;q<hs.length;q++){(function(el){el.addEventListener("click",function(){vote(parseInt(el.getAttribute("data-k"),10));});})(hs[q]);}
+function speed(){
+  var t=total(),r=document.getElementById("res");
+  if(!t){return;}
+  var h="";
+  for(var k=5;k>=1;k--)h+='<div><span style="color:'+cols[k]+'">'+texts[k]+'</span><span>'+votes[k]+'</span></div>';
+  h+='<div style="border-top:2px dashed #cfd6de;margin-top:4px"><span>Орташа деңгей</span><span>'+level()+' / 5</span></div>';
+  r.innerHTML=h;r.style.display="block";
+}
+function reset(){
+  votes={1:0,2:0,3:0,4:0,5:0};
+  for(var i=1;i<=4;i++){var e=document.getElementById("a"+i);e.style.stroke="#e0e0e0";e.style.filter="none";}
+  var d=document.getElementById("dot");d.style.fill="#e0e0e0";d.style.filter="none";
+  var l=document.getElementById("lab");l.textContent="Келесі…";l.style.color="#bdc3c7";
+  document.getElementById("cnt").textContent="Жауап саны: 0";
+  document.getElementById("net").textContent="NETWORK: READY";
+  document.getElementById("res").style.display="none";
+}
+function fs(){var e=document.documentElement;if(document.fullscreenElement){document.exitFullscreen();}else if(e.requestFullscreen){e.requestFullscreen();}}
+</script>
+</body>
+</html>

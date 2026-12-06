@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Бағдаршам — рефлексия</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef6f3;--card:#ffffff;--text:#16302a;--muted:#5b7a71;--line:#cfe3dc;--accent:#0e8f7e;--body:#2b3a37;
+--red:#e5383b;--yellow:#f4b400;--green:#2ea44f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b18;--card:#172823;--text:#e8f4f0;--muted:#9bb8af;--line:#2a443c;--body:#0a0f0e}}
+:root[data-theme="dark"]{--bg:#0f1b18;--card:#172823;--text:#e8f4f0;--muted:#9bb8af;--line:#2a443c;--body:#0a0f0e}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;font-size:18px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+h1{margin:4px 0;font-size:clamp(26px,5vw,40px);color:var(--accent)}
+.sub{color:var(--muted);margin:0 0 14px;font-size:clamp(16px,2.5vw,20px)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.pill{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 14px;font-size:20px}
+.pill input{width:70px;font-size:22px;border:2px solid var(--line);border-radius:8px;padding:4px;background:transparent;color:var(--text);text-align:center}
+button{font-family:inherit;cursor:pointer}
+.ghost{background:var(--card);color:var(--text);border:2px solid var(--line);border-radius:12px;padding:10px 16px;font-size:18px}
+.main{display:grid;grid-template-columns:240px 1fr;gap:18px;align-items:start}
+@media (max-width:760px){.main{grid-template-columns:1fr}}
+.light{background:var(--body);border-radius:36px;padding:22px 0;width:190px;margin:0 auto;display:flex;flex-direction:column;gap:16px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);position:relative}
+.lamp{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;width:128px;height:128px;border-radius:50%;opacity:.22;transition:opacity .4s,box-shadow .4s,transform .4s;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:bold;color:#fff}
+.lamp.r{background:var(--red)}.lamp.y{background:var(--yellow);color:#3a2a00}.lamp.g{background:var(--green)}
+.lamp:active{transform:scale(.93)}
+.lamp.on{opacity:1;animation:pulse 1.6s ease-in-out infinite}
+.lamp.r.on{box-shadow:0 0 50px 12px var(--red)}.lamp.y.on{box-shadow:0 0 50px 12px var(--yellow)}.lamp.g.on{box-shadow:0 0 50px 12px var(--green)}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.pole{width:26px;height:50px;background:var(--body);margin:-6px auto 0;border-radius:0 0 8px 8px}
+.rows{display:flex;flex-direction:column;gap:14px}
+.row{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 16px}
+.row h3{margin:0 0 4px;font-size:clamp(18px,3vw,24px)}
+.row p{margin:0 0 10px;color:var(--muted);font-size:clamp(14px,2.2vw,18px)}
+.ctrl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{border:none;border-radius:16px;color:#fff;font-size:34px;font-weight:bold;width:84px;height:68px;transition:transform .1s}
+.btn:active{transform:scale(.92)}
+.btn.minus{background:var(--muted);width:60px;height:52px;font-size:28px}
+.r .btn.plus,.btn.r{background:var(--red)}.btn.y{background:var(--yellow);color:#3a2a00}.btn.g{background:var(--green)}
+.num{font-size:clamp(44px,8vw,72px);font-weight:bold;min-width:84px;text-align:center;line-height:1}
+.num.bump{animation:bump .35s}
+@keyframes bump{40%{transform:scale(1.35)}}
+.bar{flex:1;min-width:140px;height:30px;background:var(--bg);border-radius:15px;overflow:hidden;border:2px solid var(--line)}
+.bar i{display:block;height:100%;width:0;border-radius:15px;transition:width .6s cubic-bezier(.2,.9,.3,1)}
+.total{margin-top:14px;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 16px}
+.prog{height:22px;background:var(--bg);border-radius:11px;overflow:hidden;border:2px solid var(--line);margin-top:8px}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .5s}
+.msg{font-size:clamp(18px,3vw,24px);margin:0}
+.hint{color:var(--muted);font-size:15px;margin-top:10px}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:9}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="wrap">
+  <div class="top">
+    <div><h1>🚦 Бағдаршам</h1><p class="sub">Рефлексия: сабақты өзің қалай түсіндің?</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <div class="pill">Оқушы саны: <input id="n" type="number" min="1" max="60" value="25"></div>
+      <button class="ghost" id="demo">▶ Анимация</button>
+      <button class="ghost" id="reset">↺ Тазалау</button>
+    </div>
+  </div>
+  <div class="main">
+    <div>
+      <div class="light"><div class="lamp r" id="lr"></div><div class="lamp y" id="ly"></div><div class="lamp g" id="lg"></div></div>
+      <div class="pole"></div>
+    </div>
+    <div>
+      <div class="rows">
+        <div class="row"><h3>🔴 Қызыл — «Маған ... түсініксіз болды»</h3><p>Тоқтай тұру керек</p>
+          <div class="ctrl"><button class="btn minus" data-k="r" data-d="-1">−</button><div class="num" id="nr">0</div><button class="btn r" data-k="r" data-d="1">+</button><div class="bar"><i id="br" style="background:var(--red)"></i></div></div></div>
+        <div class="row"><h3>🟡 Сары — «Сұрақтарым бар, бірақ негізін түсіндім»</h3><p>Дайындалу үстіндемін</p>
+          <div class="ctrl"><button class="btn minus" data-k="y" data-d="-1">−</button><div class="num" id="ny">0</div><button class="btn y" data-k="y" data-d="1">+</button><div class="bar"><i id="by" style="background:var(--yellow)"></i></div></div></div>
+        <div class="row"><h3>🟢 Жасыл — «Бүгін мен ... білдім, бәрі түсінікті!»</h3><p>Алға қарай жылжимын</p>
+          <div class="ctrl"><button class="btn minus" data-k="g" data-d="-1">−</button><div class="num" id="ng">0</div><button class="btn g" data-k="g" data-d="1">+</button><div class="bar"><i id="bg" style="background:var(--green)"></i></div></div></div>
+      </div>
+      <div class="total">
+        <p class="msg" id="msg">Оқушылар түсті таңдайды, мұғалім бағдаршамның сәйкес шамын басады.</p>
+        <div class="prog"><i id="pg"></i></div>
+        <div class="hint">Шамды басу — +1 (Shift + басу немесе оң жақ батырма — −1). Пернелер: 1 — қызыл, 2 — сары, 3 — жасыл (+). Shift + перне — азайту.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+var S={r:0,y:0,g:0};
+var $=function(i){return document.getElementById(i)};
+var cv=$('fx'),cx=cv.getContext('2d'),parts=[];
+function size(){cv.width=innerWidth;cv.height=innerHeight}size();addEventListener('resize',size);
+try{var sv=JSON.parse(localStorage.getItem('bagdarsham')||'null');if(sv){S=sv.S||S;if(sv.n)$('n').value=sv.n}}catch(e){}
+function save(){try{localStorage.setItem('bagdarsham',JSON.stringify({S:S,n:$('n').value}))}catch(e){}}
+function boom(color,x,y){for(var i=0;i<46;i++){var a=Math.random()*6.28,v=3+Math.random()*7;parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-3,c:color,l:60+Math.random()*30})}}
+function loop(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(function(p){return p.l>0});parts.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.l--;cx.globalAlpha=Math.min(1,p.l/30);cx.fillStyle=p.c;cx.fillRect(p.x,p.y,7,7)});cx.globalAlpha=1;requestAnimationFrame(loop)}loop();
+var col={r:'#e5383b',y:'#f4b400',g:'#2ea44f'};
+function render(bumpKey){
+  var n=Math.max(1,parseInt($('n').value)||1),t=S.r+S.y+S.g;
+  ['r','y','g'].forEach(function(k){
+    var e=$('n'+k);e.textContent=S[k];$('l'+k).textContent=S[k];
+    if(k===bumpKey){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}
+    $('b'+k).style.width=(t?S[k]/t*100:0)+'%';
+  });
+  $('pg').style.width=Math.min(100,t/n*100)+'%';
+  var m=Math.max(S.r,S.y,S.g);
+  ['r','y','g'].forEach(function(k){$('l'+k).classList.toggle('on',t>0&&S[k]===m)});
+  var txt='Оқушылар түсті таңдайды, мұғалім бағдаршамның сәйкес шамын басады.';
+  if(t>0){
+    txt='Жауап берді: '+t+' / '+n+' оқушы. ';
+    if(S.g>=S.y&&S.g>=S.r)txt+='Көпшілігі тақырыпты түсінді. Алға жылжимыз! 🎉';
+    else if(S.y>S.g&&S.y>=S.r)txt+='Көпшілігінің сұрағы бар. Қысқаша қайталайық.';
+    else txt+='Тақырыпты қайта түсіндіру керек.';
+    if(t>n)txt+=' (Саны оқушы санынан асып кетті.)';
+    if(t===n)txt='Барлық '+n+' оқушы жауап берді! '+txt.replace(/^Жауап берді: \d+ \/ \d+ оқушы\. /,'');
+  }
+  $('msg').textContent=txt;save();
+}
+function add(k,d,fx){
+  if(d<0&&S[k]===0)return;S[k]+=d;
+  if(d>0&&fx!==false){var e=$('l'+k).getBoundingClientRect();boom(col[k],e.left+e.width/2,e.top+e.height/2)}
+  render(k);
+  var n=parseInt($('n').value)||0;
+  if(d>0&&S.r+S.y+S.g===n){for(var i=0;i<5;i++)setTimeout(function(){boom(['#e5383b','#f4b400','#2ea44f'][Math.floor(Math.random()*3)],Math.random()*innerWidth,innerHeight*.3)},i*180)}
+}
+document.querySelectorAll('[data-k]').forEach(function(b){b.addEventListener('click',function(){add(b.dataset.k,+b.dataset.d)})});
+$('n').addEventListener('input',function(){render()});
+$('reset').addEventListener('click',function(){S={r:0,y:0,g:0};render()});
+addEventListener('keydown',function(e){if(e.target.tagName==='INPUT')return;var k={'1':'r','2':'y','3':'g'}[e.key.replace('!','1').replace('@','2').replace('#','3')];if(k)add(k,e.shiftKey?-1:1)});
+var demoOn=false;
+$('demo').addEventListener('click',function(){
+  if(demoOn)return;demoOn=true;S={r:0,y:0,g:0};render();
+  var seq=['g','g','y','g','r','g','y','g','g','y','g','g'],i=0;
+  var t=setInterval(function(){if(i>=seq.length){clearInterval(t);demoOn=false;return}add(seq[i++],1)},550);
+});
+['r','y','g'].forEach(function(k){var l=$('l'+k);l.addEventListener('click',function(e){add(k,e.shiftKey?-1:1)});l.addEventListener('contextmenu',function(e){e.preventDefault();add(k,-1)})});
+render();
+</script>
+</body>
+</html>
