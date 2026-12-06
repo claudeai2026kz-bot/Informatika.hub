@@ -437,7 +437,7 @@ export const GAMES: G[] = [
     ],
   },
   {
-    type: "ORDERING", grade: 9, quarter: 3, topic: "Сұрыптау", title: "Python кодын жина",
+    type: "ORDERING", grade: 9, quarter: 3, topic: "Элементтердің орнын ауыстыру", title: "Python кодын жина",
     description: "Код жолдарын дұрыс ретке қойып, жұмыс істейтін программа жина.",
     questions: [
       { prompt: "Тізімнің элементтерін қосындылау", items: ["a = [3, 5, 2]", "s = 0", "for x in a:", "    s += x", "print(s)"] },

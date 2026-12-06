@@ -87,6 +87,15 @@ async function main() {
 
   await importContent(db, state);
 
+  // 2026-12: 9-3 «Сұрыптау» тақырыбы алынды — ондағы ойындар «Элементтердің орнын ауыстыру» сабағына көшеді.
+  if (!state.has("9-3-sort-games-move")) {
+    const where = (title: string) => ({ title, quarter: { gradeId: 9, number: 3 } });
+    const from = await db.topic.findFirst({ where: where("Сұрыптау") });
+    const to = await db.topic.findFirst({ where: where("Элементтердің орнын ауыстыру") });
+    if (from && to) await db.game.updateMany({ where: { topicId: from.id }, data: { topicId: to.id } });
+    await state.mark("9-3-sort-games-move");
+  }
+
   for (const r of removedTopics) {
     const t = await db.topic.findFirst({
       where: { title: r.title, quarterId: r.quarterId },

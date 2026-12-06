@@ -1,0 +1,55 @@
+<!doctype html><html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>№20 Практика</title><style>
+:root{--n:#071d3b;--b:#0d58a6;--c:#22bde4;--ok:#087d4d;--bad:#c53e4d}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#eaf6ff,#fbfdff);color:#172b44}
+header{background:linear-gradient(120deg,var(--n),var(--b));color:#fff;text-align:center;padding:30px 15px}h1{margin:0;font-size:clamp(24px,4vw,40px)}
+main{max-width:1050px;margin:auto;padding:18px}.score{position:sticky;top:7px;z-index:5;background:#071d3be8;color:white;border-radius:16px;padding:13px 18px;display:flex;justify-content:space-between}
+.card{background:white;margin:17px 0;padding:20px;border-radius:22px;border:1px solid #d7eafa;box-shadow:0 10px 25px #0d58a615}.no{font-weight:800;color:#078caf}
+pre{background:#071d3b;color:#effaff;padding:15px;border-radius:14px;overflow:auto;font:16px Consolas,monospace}.row{display:flex;flex-wrap:wrap;gap:6px}
+button,.o{border:0;border-radius:13px;padding:12px 16px;font-size:16px;margin:4px;cursor:pointer;touch-action:manipulation}button{background:var(--b);color:white}.o{background:#eaf4ff;color:#173c66;border:2px solid transparent}.o:hover{border-color:var(--c)}
+input{padding:11px;border:2px solid #b7d8f2;border-radius:11px;font-size:16px;max-width:100%}.fb{font-weight:bold;margin-top:9px}.ok{color:var(--ok)}.bad{color:var(--bad)}.lv{font-size:13px;color:#687e94}
+@media(max-width:600px){button,.o{width:100%;margin:4px 0}.card{padding:15px}}</style></head><body>
+<header><h1>№20 сабақ • ПРАКТИКА</h1><p>Бірөлшемді массив • 9-сынып • Python</p></header><main>
+<div class="score"><b>Орындалды: <span id="dn">0</span>/18</b><b>Балл: <span id="sc">0</span>/36</b></div>
+
+<div class="card" id="t1"><div class="no">1-тапсырма</div><h2>Индекс</h2><p>a=[7,3,12,9,5]. a[2] мәні?</p><div class="row"><button class="o" onclick="p(1,0)">3</button><button class="o" onclick="p(1,2)">12</button><button class="o" onclick="p(1,0)">9</button></div><div class="fb"></div></div>
+<div class="card" id="t2"><div class="no">2-тапсырма</div><h2>len()</h2><p>[4,8,1,6,9,2] массивінің ұзындығы?</p><input id="q2" type="number"><button onclick="c(2,'q2','6')">Тексеру</button><div class="fb"></div></div>
+<div class="card" id="t3"><div class="no">3-тапсырма</div><h2>sum()</h2><p>[5,10,3,2] элементтерінің қосындысы?</p><input id="q3" type="number"><button onclick="c(3,'q3','20')">Тексеру</button><div class="fb"></div></div>
+<div class="card" id="t4"><div class="no">4-тапсырма</div><h2>Код нәтижесі</h2><pre>a=[4,7,10,13,16]
+for x in a:
+    if x%2==0:
+        print(x,end=" ")</pre><div class="row"><button class="o" onclick="p(4,2)">4 10 16</button><button class="o" onclick="p(4,0)">7 13</button><button class="o" onclick="p(4,0)">4 7 10</button></div><div class="fb"></div></div>
+<div class="card" id="t5"><div class="no">5-тапсырма</div><h2>Шартты толықтыр</h2><pre>if x <input id="q5" size="4"> 10:
+    count += 1</pre><p>10-нан үлкен элементтерді санау керек.</p><button onclick="c(5,'q5','>')">Тексеру</button><div class="fb"></div></div>
+<div class="card" id="t6"><div class="no">6-тапсырма</div><h2>Санау</h2><p>[5,14,8,22,3,17] массивінде 10-нан үлкен неше сан бар?</p><input id="q6" type="number"><button onclick="c(6,'q6','3')">Тексеру</button><div class="fb"></div></div>
+<div class="card" id="t7"><div class="no">7-тапсырма</div><h2>Іздеу</h2><pre>a=[6,9,15,4,12]
+print(15 in a)</pre><div class="row"><button class="o" onclick="p(7,2)">True</button><button class="o" onclick="p(7,0)">False</button><button class="o" onclick="p(7,0)">2</button></div><div class="fb"></div></div>
+<div class="card" id="t8"><div class="no">8-тапсырма</div><h2>index()</h2><p>a=[6,9,15,4,12]. 15 санының индексі?</p><input id="q8" type="number"><button onclick="c(8,'q8','2')">Тексеру</button><div class="fb"></div></div>
+<div class="card" id="t9"><div class="no">9-тапсырма</div><h2>append()</h2><pre>a=[2,4]
+a.append(6)</pre><div class="row"><button class="o" onclick="p(9,2)">[2,4,6]</button><button class="o" onclick="p(9,0)">[6,2,4]</button><button class="o" onclick="p(9,0)">[2,6]</button></div><div class="fb"></div></div>
+<div class="card" id="t10"><div class="no">10-тапсырма</div><div class="lv">★★ Орташа</div><h2>Орташа мән</h2><p>[8,10,7,9,6] орташа мәні?</p><input id="q10"><button onclick="c(10,'q10','8')">Тексеру</button><div class="fb"></div></div>
+<div class="card" id="t11"><div class="no">11-тапсырма</div><h2>min/max</h2><pre>a=[12,5,18,7]
+print(max(a)-min(a))</pre><input id="q11" type="number"><button onclick="c(11,'q11','13')">Тексеру</button><div class="fb"></div></div>
+<div class="card" id="t12"><div class="no">12-тапсырма</div><h2>Қатені тап</h2><pre>for i in range(len(a)):
+    if a[i] > 7
+        print(a[i])</pre><div class="row"><button class="o" onclick="p(12,2)">if жолында : жоқ</button><button class="o" onclick="p(12,0)">range қате</button><button class="o" onclick="p(12,0)">print қолданылмайды</button></div><div class="fb"></div></div>
+<div class="card" id="t13"><div class="no">13-тапсырма</div><h2>Теріс сандар</h2><p>[-3,7,-1,8,0,-5] массивінде теріс сан нешеу?</p><input id="q13" type="number"><button onclick="c(13,'q13','3')">Тексеру</button><div class="fb"></div></div>
+<div class="card" id="t14"><div class="no">14-тапсырма</div><h2>Жұп сандар қосындысы</h2><p>[3,8,12,5,6] массивіндегі жұп сандардың қосындысы?</p><input id="q14" type="number"><button onclick="c(14,'q14','26')">Тексеру</button><div class="fb"></div></div>
+<div class="card" id="t15"><div class="no">15-тапсырма</div><div class="lv">★★★ Challenge</div><h2>Индекстер</h2><pre>a=[3,12,7,18,5,20]
+for i in range(len(a)):
+    if a[i]>10:
+        print(i,end=" ")</pre><input id="q15" placeholder="Мысалы: 1 2"><button onclick="c(15,'q15','1 3 5')">Тексеру</button><div class="fb"></div></div>
+<div class="card" id="t16"><div class="no">16-тапсырма</div><h2>Функционалдық есеп</h2><p>Сатылым: [125,98,150,172,110,160]. 150-ден кем емес күндер саны?</p><input id="q16" type="number"><button onclick="c(16,'q16','3')">Тексеру</button><div class="fb"></div></div>
+<div class="card" id="t17"><div class="no">17-тапсырма</div><div class="lv">★★★ Challenge</div><h2>Код нәтижесі</h2><pre>a=[2,5,8,11,14]
+s=0
+for x in a:
+    if x%2==0:
+        s+=x
+print(s)</pre><input id="q17" type="number"><button onclick="c(17,'q17','24')">Тексеру</button><div class="fb"></div></div>
+<div class="card" id="t18"><div class="no">18-тапсырма</div><div class="lv">★★★ Логика</div><h2>Ең кіші элемент индексі</h2><p>a=[9,4,7,2,6]. Дұрыс өрнекті таңда.</p><div class="row"><button class="o" onclick="p(18,0)">min(a)</button><button class="o" onclick="p(18,2)">a.index(min(a))</button><button class="o" onclick="p(18,0)">a[min(a)]</button></div><div class="fb"></div></div>
+
+<div class="card" style="text-align:center"><h2>🏁 Қорытынды нәтиже</h2><p id="final">Барлық тапсырманы орында.</p><button onclick="fin()">Нәтижені көрсету</button><button onclick="location.reload()">Қайта бастау</button></div>
+</main><script>
+let s=0,d={};function m(n,ok){if(d[n])return;d[n]=1;if(ok)s+=2;document.getElementById('sc').textContent=s;document.getElementById('dn').textContent=Object.keys(d).length;let f=document.querySelector('#t'+n+' .fb');f.textContent=ok?'Дұрыс! +2 балл ✓':'Қате. Қайта талдап көр.';f.className='fb '+(ok?'ok':'bad')}
+function p(n,v){m(n,v>0)}function c(n,id,a){m(n,document.getElementById(id).value.trim().replace(/\s+/g,' ')==a)}
+function fin(){let pc=Math.round(s/36*100),t=s>=32?'Өте жақсы! Практикалық дағдылар қалыптасқан.':s>=25?'Жақсы нәтиже!':s>=18?'Орташа. Кейбір алгоритмдерді қайтала.':'Массив тақырыптарын қайта қара.';document.getElementById('final').innerHTML=`<b>${s}/36 балл — ${pc}%</b><br>${t}`}</script></body></html>
