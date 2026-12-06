@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { CURRICULUM, REMOVED, RENAMED, SECTIONS } from "./curriculum";
 import { importContent } from "./import-content";
 import { importGames } from "./games";
+import { applyCleanup, mb } from "../src/lib/cleanup";
 import { hashOf, loadSeedState } from "./seed-state";
 
 const db = new PrismaClient();
@@ -96,6 +97,19 @@ async function main() {
     else console.log(`Өшірілмеді (материалы бар): ${r.title}`);
   }
   await importGames(db, state);
+
+  // 2026-12: артық файлдарды бір рет тазалау (әкімші «Артық файлдар» бетіндегі батырмамен бірдей):
+  // ешқайда қолданылмайтын файлдар және бір сабақта қайталанған бірдей материалдар. Сабақтағы материалдарға тимейді.
+  if (!state.has("storage-cleanup-1")) {
+    try {
+      const r = await applyCleanup(db);
+      console.log(`Артық файлдар тазаланды: ${r.files} файл, ${r.rows} қайталанған материал, ${mb(r.freed)} босады`);
+      await db.activityLog.create({ data: { action: "storage.cleanup", target: `${r.files} файл, ${r.rows} материал, ${mb(r.freed)}` } }).catch(() => null);
+      await state.mark("storage-cleanup-1");
+    } catch (e) {
+      console.error("Артық файлдарды тазалау сәтсіз (келесі жаңартуда қайта көреді):", (e as Error).message);
+    }
+  }
 
   // Бірінші әкімші тек осы жерде, ортаның айнымалылары арқылы жасалады.
   const email = process.env.ADMIN_EMAIL?.toLowerCase();
