@@ -8891,5 +8891,53 @@
     "type": "GAME_LINK",
     "title": "Компьютерлік желілер: ойын «Желі шебері»",
     "url": "/play/8-1-zheli-sheberi.html"
+  },
+  {
+    "grade": 8,
+    "quarter": 4,
+    "topic": "Алгоритмді программалау (2-сабақ)",
+    "type": "VIDEO",
+    "file": "8-4/04_Алгоритмді_программалау_Видео.mp4",
+    "remove": true
+  },
+  {
+    "grade": 7,
+    "quarter": 3,
+    "topic": "БЖБ",
+    "type": "PRACTICE",
+    "file": "7-3/7-сынып_07_БЖБ.docx",
+    "remove": true
+  },
+  {
+    "grade": 7,
+    "quarter": 3,
+    "topic": "БЖБ",
+    "type": "VIDEO",
+    "file": "7-3/7-сынып_07_08_Бейнесабақ.mp4",
+    "remove": true
+  },
+  {
+    "grade": 9,
+    "quarter": 3,
+    "topic": "БЖБ — Python тілінде алгоритмдерді программалау",
+    "type": "PRACTICE",
+    "file": "9-3/БЖБ_9-сынып_3-тоқсан.pdf",
+    "remove": true
+  },
+  {
+    "grade": 9,
+    "quarter": 3,
+    "topic": "ТЖБ — 9-сынып, 3-тоқсан",
+    "type": "PRACTICE",
+    "file": "9-3/ТЖБ_9-сынып_3-тоқсан.pdf",
+    "remove": true
+  },
+  {
+    "grade": 8,
+    "quarter": 1,
+    "topic": "Заманауи кибер қауіп-қатер",
+    "type": "KMZH",
+    "file": "8-1/8-сынып_1-тоқсан_07_Заманауи_кибер_қауіп-қатер_ҚМЖ.docx",
+    "remove": true
   }
 ]

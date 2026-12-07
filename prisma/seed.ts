@@ -105,6 +105,24 @@ async function main() {
     await state.mark("5-2-compare-games-move");
   }
 
+  // 2026-12-07: 8-1 «Заманауи кибер қауіп-қатер» алынды — ойындары «Желідегі қауіпсіздік» сабағына көшеді.
+  if (!state.has("8-1-cyber-games-move")) {
+    const where = (title: string) => ({ title, quarter: { gradeId: 8, number: 1 } });
+    const from = await db.topic.findFirst({ where: where("Заманауи кибер қауіп-қатер") });
+    const to = await db.topic.findFirst({ where: where("Желідегі қауіпсіздік") });
+    if (from && to) await db.game.updateMany({ where: { topicId: from.id }, data: { topicId: to.id } });
+    await state.mark("8-1-cyber-games-move");
+  }
+
+  // 2026-12-07: бір сабақта бір сілтеме екі рет тұрса (бірдей түр + бірдей URL), біреуі ғана қалады.
+  if (!state.has("link-dedupe-1")) {
+    const links = await db.material.findMany({ where: { externalUrl: { not: null }, topicId: { not: null } }, orderBy: [{ views: "desc" }, { createdAt: "asc" }], select: { id: true, topicId: true, typeId: true, externalUrl: true } });
+    const seen = new Set<string>(); const extra: string[] = [];
+    for (const l of links) { const k = `${l.topicId}|${l.typeId}|${l.externalUrl!.trim().replace(/\/+$/, "")}`; if (seen.has(k)) extra.push(l.id); else seen.add(k); }
+    if (extra.length) { await db.material.deleteMany({ where: { id: { in: extra } } }); console.log(`Қайталанған сілтемелер өшірілді: ${extra.length}`); }
+    await state.mark("link-dedupe-1");
+  }
+
   // 2026-12: 10-1 тек 5 сабақ қалды — алынған тақырыптардағы ойындар тақырыпсыз «Ойындар» бөлімінде қалады.
   if (!state.has("10-1-removed-games-detach")) {
     const titles = REMOVED.filter((r) => r.grade === 10 && r.quarter === 1).map((r) => r.title);
@@ -123,14 +141,14 @@ async function main() {
   }
   await importGames(db, state);
 
-  // 2026-12: артық файлдарды бір рет тазалау (әкімші «Артық файлдар» бетіндегі батырмамен бірдей):
+  // 2026-12 (қайта 2026-12-07): артық файлдарды тазалау (әкімші «Артық файлдар» бетіндегі батырмамен бірдей):
   // ешқайда қолданылмайтын файлдар және бір сабақта қайталанған бірдей материалдар. Сабақтағы материалдарға тимейді.
-  if (!state.has("storage-cleanup-1")) {
+  if (!state.has("storage-cleanup-2")) {
     try {
       const r = await applyCleanup(db);
       console.log(`Артық файлдар тазаланды: ${r.files} файл, ${r.rows} қайталанған материал, ${mb(r.freed)} босады`);
       await db.activityLog.create({ data: { action: "storage.cleanup", target: `${r.files} файл, ${r.rows} материал, ${mb(r.freed)}` } }).catch(() => null);
-      await state.mark("storage-cleanup-1");
+      await state.mark("storage-cleanup-2");
     } catch (e) {
       console.error("Артық файлдарды тазалау сәтсіз (келесі жаңартуда қайта көреді):", (e as Error).message);
     }
