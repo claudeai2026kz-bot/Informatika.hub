@@ -1,0 +1,2862 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Процессор Басқару Мұнарасы — Компьютердің миы ойыны</title>
+  <style>
+    :root {
+      --bg-obsidian: #0a0e1a;
+      --bg-panel: rgba(15, 23, 42, 0.82);
+      --bg-card: rgba(20, 29, 52, 0.88);
+      --bg-card-hover: rgba(29, 41, 72, 0.95);
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --border-glow: rgba(0, 245, 212, 0.42);
+      --neon-cyan: #00f5d4;
+      --electric-violet: #8b5cf6;
+      --amber-gold: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-glow: 0 0 28px rgba(0, 245, 212, 0.14);
+      --shadow-card: 0 12px 32px rgba(2, 6, 23, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(139, 92, 246, 0.16) 0%, transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(0, 245, 212, 0.12) 0%, transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(245, 158, 11, 0.08) 0%, transparent 45%),
+        linear-gradient(rgba(0, 245, 212, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 245, 212, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* Decorative background circuit traces */
+    .circuit-bg-svg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.28;
+    }
+
+    @keyframes pulseSignal {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(0, 245, 212, 0.45);
+      }
+      50% {
+        box-shadow: 0 0 0 10px rgba(0, 245, 212, 0);
+      }
+    }
+
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -36;
+      }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .bus-flow {
+      stroke-dasharray: 8 6;
+      animation: dashFlow 1.2s linear infinite;
+    }
+
+    /* Toast container */
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 360px;
+      width: calc(100% - 40px);
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(10, 14, 26, 0.96);
+      border: 1px solid var(--neon-cyan);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(12px);
+      transition: all 0.3s ease;
+    }
+
+    .toast.success { border-color: var(--emerald); color: #a7f3d0; }
+    .toast.error { border-color: var(--rose); color: #fecdd3; }
+    .toast.gold { border-color: var(--amber-gold); color: #fde68a; }
+
+    /* Header HUD */
+    header.hud-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(10, 14, 26, 0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 20px;
+    }
+
+    .hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .cpu-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(0, 245, 212, 0.18), rgba(139, 92, 246, 0.28));
+      border: 1.5px solid var(--neon-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(0, 245, 212, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      background: linear-gradient(90deg, #ffffff, #00f5d4, #c4b5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rank-box {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      border-radius: var(--radius-md);
+      padding: 7px 14px;
+      min-width: 225px;
+    }
+
+    .rank-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .rank-name {
+      color: var(--neon-cyan);
+    }
+
+    .xp-val {
+      color: var(--amber-gold);
+      font-weight: 800;
+    }
+
+    .xp-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(30, 41, 59, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+
+    .xp-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--electric-violet), var(--amber-gold));
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pill-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-md);
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-md);
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--neon-cyan);
+      background: rgba(30, 41, 59, 1);
+      transform: translateY(-1px);
+    }
+
+    .hud-btn.theory-btn {
+      background: rgba(139, 92, 246, 0.22);
+      border-color: rgba(139, 92, 246, 0.55);
+      color: #ddd6fe;
+    }
+
+    .hud-btn.danger-btn {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.4);
+      color: #fecdd3;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .nav-tab {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-main);
+      border-color: rgba(0, 245, 212, 0.4);
+    }
+
+    .nav-tab.active {
+      background: linear-gradient(135deg, rgba(0, 245, 212, 0.18), rgba(139, 92, 246, 0.28));
+      border-color: var(--neon-cyan);
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(0, 245, 212, 0.22);
+    }
+
+    /* Main Container */
+    main.app-main {
+      position: relative;
+      z-index: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+
+    .module-section {
+      display: none;
+    }
+
+    .module-section.active {
+      display: block;
+      animation: fadeIn 0.28s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .glass-panel {
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 24px;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .badge-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      background: rgba(0, 245, 212, 0.14);
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      color: var(--neon-cyan);
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .section-desc {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      max-width: 780px;
+    }
+
+    .sub-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00f5d4, #0ea5e9);
+      color: #06101d;
+      box-shadow: 0 4px 18px rgba(0, 245, 212, 0.28);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-violet {
+      background: linear-gradient(135deg, #8b5cf6, #6366f1);
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(139, 92, 246, 0.3);
+    }
+
+    .btn-violet:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0a0e1a;
+      font-weight: 800;
+    }
+
+    .btn-outline {
+      background: rgba(15, 23, 42, 0.8);
+      border-color: var(--border-subtle);
+      color: var(--text-main);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      border-color: var(--neon-cyan);
+      background: rgba(30, 41, 59, 0.9);
+    }
+
+    /* Feedback Banner */
+    .feedback-box {
+      margin-top: 16px;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1px solid;
+      display: none;
+    }
+
+    .feedback-box.show { display: block; }
+    .feedback-box.success {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: var(--emerald);
+      color: #a7f3d0;
+    }
+    .feedback-box.error {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: var(--rose);
+      color: #fecdd3;
+    }
+    .feedback-box.warn {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: var(--amber-gold);
+      color: #fde68a;
+    }
+
+    /* =================================================================== */
+    /* GAME 1 STYLES: Fetch-Decode-Execute & Live Pipeline Simulator       */
+    /* =================================================================== */
+    .phase-pool {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: rgba(10, 14, 26, 0.65);
+      border: 1px dashed rgba(148, 163, 184, 0.25);
+      margin-bottom: 16px;
+    }
+
+    .chip-btn {
+      padding: 10px 15px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      color: var(--text-main);
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .chip-btn:hover:not(:disabled) {
+      background: rgba(0, 245, 212, 0.16);
+      border-color: var(--neon-cyan);
+      transform: translateY(-2px);
+    }
+
+    .chip-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .stages-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .stage-slot-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: all 0.25s ease;
+    }
+
+    .stage-slot-card.filled {
+      border-color: var(--neon-cyan);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .stage-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--electric-violet));
+      color: #06101d;
+      font-weight: 900;
+      font-size: 0.85rem;
+    }
+
+    .stage-select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: #0a0e1a;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .stage-select:focus {
+      border-color: var(--neon-cyan);
+    }
+
+    /* Live Pipeline Simulator */
+    .sim-box {
+      background: radial-gradient(circle at top, rgba(139, 92, 246, 0.14), rgba(10, 14, 26, 0.92));
+      border: 1px solid rgba(139, 92, 246, 0.38);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-top: 24px;
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .instr-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .instr-pill {
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .instr-pill.active {
+      border-color: var(--amber-gold);
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.16);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.25);
+    }
+
+    .sim-prompt-banner {
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(0, 245, 212, 0.1);
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      color: #ccfbf1;
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .cpu-units-board {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      position: relative;
+    }
+
+    .cpu-unit-node {
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid rgba(148, 163, 184, 0.25);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      position: relative;
+    }
+
+    .cpu-unit-node:hover {
+      border-color: var(--neon-cyan);
+      transform: translateY(-2px);
+    }
+
+    .cpu-unit-node.target-hint {
+      border-color: var(--amber-gold);
+      animation: pulseSignal 1.8s infinite;
+    }
+
+    .cpu-unit-node.completed-unit {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .unit-icon {
+      font-size: 1.8rem;
+      margin-bottom: 6px;
+    }
+
+    .unit-name {
+      font-weight: 800;
+      font-size: 0.96rem;
+      color: #ffffff;
+    }
+
+    .unit-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .sim-log {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: #060913;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      color: #67e8f9;
+      min-height: 54px;
+    }
+
+    /* =================================================================== */
+    /* GAME 2 STYLES: Memory Hierarchy & CPU Block Diagram                 */
+    /* =================================================================== */
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 920px) {
+      .two-col-grid {
+        grid-template-columns: 5fr 7fr;
+      }
+    }
+
+    .item-bank {
+      background: rgba(10, 14, 26, 0.72);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bank-card {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1.5px solid rgba(139, 92, 246, 0.45);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .bank-card:hover:not(:disabled) {
+      border-color: var(--neon-cyan);
+      background: var(--bg-card-hover);
+    }
+
+    .bank-card.selected {
+      border-color: var(--amber-gold);
+      background: rgba(245, 158, 11, 0.2);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.28);
+    }
+
+    .bank-card:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .pyramid-slots {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pyramid-tier {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px dashed rgba(148, 163, 184, 0.35);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pyramid-tier:hover {
+      border-color: var(--neon-cyan);
+    }
+
+    .pyramid-tier.assigned {
+      border-style: solid;
+      border-color: var(--neon-cyan);
+      background: rgba(0, 245, 212, 0.08);
+    }
+
+    .tier-badge {
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .tier-fast { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .tier-mid { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .tier-slow { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.45); }
+
+    /* CPU Block Diagram */
+    .arch-diagram {
+      background: rgba(8, 12, 24, 0.92);
+      border: 1.5px solid rgba(0, 245, 212, 0.3);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .arch-cpu-core {
+      border: 2px solid var(--electric-violet);
+      background: rgba(139, 92, 246, 0.08);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin: 14px 0;
+    }
+
+    .arch-cpu-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #c4b5fd;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .arch-row-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    .arch-slot {
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px dashed rgba(148, 163, 184, 0.35);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      min-height: 70px;
+    }
+
+    .arch-slot:hover {
+      border-color: var(--neon-cyan);
+    }
+
+    .arch-slot.assigned {
+      border-style: solid;
+      border-color: var(--neon-cyan);
+      background: rgba(0, 245, 212, 0.1);
+    }
+
+    .arch-slot-hint {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+    }
+
+    .arch-slot-val {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-top: 4px;
+    }
+
+    /* =================================================================== */
+    /* GAME 3 STYLES: ALU & Quick Assessment Quiz                          */
+    /* =================================================================== */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .quiz-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px;
+    }
+
+    .quiz-q-meta {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--neon-cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .quiz-q-text {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 12px;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .quiz-opt-btn {
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: var(--text-main);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .quiz-opt-btn:hover {
+      border-color: var(--neon-cyan);
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    .quiz-opt-btn.correct {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #041f15;
+    }
+
+    .quiz-opt-btn.wrong {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: #ffffff;
+    }
+
+    .quiz-opt-btn.dimmed {
+      opacity: 0.45;
+    }
+
+    .quiz-explain {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      background: rgba(10, 14, 26, 0.75);
+      border-left: 3px solid var(--neon-cyan);
+      color: #cbd5e1;
+    }
+
+    /* =================================================================== */
+    /* MODULE 4 STYLES: Role-Play & Classroom Tasks                        */
+    /* =================================================================== */
+    .roleplay-box {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(139, 92, 246, 0.12));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 22px;
+    }
+
+    .timer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(10, 14, 26, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin: 14px 0;
+    }
+
+    .timer-display {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--amber-gold);
+    }
+
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .role-card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .role-card h4 {
+      color: var(--neon-cyan);
+      font-size: 0.94rem;
+      margin-bottom: 4px;
+    }
+
+    .role-card p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .checklist-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      margin-top: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .checklist-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--neon-cyan);
+      cursor: pointer;
+    }
+
+    .worksheet-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .fill-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(10, 14, 26, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+    }
+
+    .text-input {
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid rgba(0, 245, 212, 0.4);
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      outline: none;
+      min-width: 180px;
+    }
+
+    .text-input:focus {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 0 3px rgba(0, 245, 212, 0.15);
+    }
+
+    .chain-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    /* Modals (Quick Theory Drawer & Certificate Modal) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(3, 7, 18, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #0f172a;
+      border: 1.5px solid var(--neon-cyan);
+      border-radius: var(--radius-lg);
+      max-width: 760px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .theory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .theory-item {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .theory-item h4 {
+      color: var(--neon-cyan);
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+    }
+
+    .theory-item p {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+    }
+
+    .cert-frame {
+      border: 2px solid var(--amber-gold);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle at center, rgba(245, 158, 11, 0.14), rgba(10, 14, 26, 0.96));
+    }
+
+    footer.app-footer {
+      text-align: center;
+      padding: 18px;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Decorative Microprocessor SVG Circuit Traces -->
+  <svg class="circuit-bg-svg" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 120 H260 L310 170 H620 L670 120 H1200" fill="none" stroke="#00f5d4" stroke-width="1.5" class="bus-flow" />
+    <path d="M0 660 H340 L390 610 H820 L870 660 H1200" fill="none" stroke="#8b5cf6" stroke-width="1.5" class="bus-flow" />
+    <circle cx="310" cy="170" r="4" fill="#00f5d4" />
+    <circle cx="670" cy="120" r="4" fill="#00f5d4" />
+    <circle cx="390" cy="610" r="4" fill="#8b5cf6" />
+    <circle cx="870" cy="660" r="4" fill="#8b5cf6" />
+  </svg>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <!-- Top Gamification HUD Header -->
+  <header class="hud-header">
+    <div class="hud-inner">
+      <div class="hud-top">
+        <!-- Brand -->
+        <div class="brand-group">
+          <div class="cpu-logo" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#00f5d4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="4" width="16" height="16" rx="2" />
+              <rect x="9" y="9" width="6" height="6" />
+              <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">Процессор Басқару Мұнарасы — Компьютердің миы ойыны</h1>
+            <p class="brand-subtitle">Процессор Басқару Мұнарасы • Интерактивті Оқу Ойыны</p>
+          </div>
+        </div>
+
+        <!-- HUD Stats & Controls -->
+        <div class="hud-stats">
+          <div class="rank-box">
+            <div class="rank-row">
+              <span class="rank-name" id="hudRankLabel">1-деңгей: Жас Инженер</span>
+              <span class="xp-val" id="hudXpText">0 XP</span>
+            </div>
+            <div class="xp-track">
+              <div class="xp-fill" id="hudXpBar"></div>
+            </div>
+          </div>
+
+          <div class="pill-stat" title="Қатарынан дұрыс жауаптар сериясы">
+            <span>🔥</span>
+            <span>Серия: <strong id="hudStreakText">0</strong></span>
+          </div>
+
+          <button type="button" class="hud-btn theory-btn" onclick="openTheoryModal()">
+            <span>📘</span>
+            <span>Қысқаша теория</span>
+          </button>
+
+          <button type="button" class="hud-btn" id="soundBtn" onclick="toggleSound()">
+            <span id="soundIcon">🔊</span>
+            <span id="soundLabel">Дыбыс</span>
+          </button>
+
+          <button type="button" class="hud-btn danger-btn" onclick="resetAllProgress()">
+            <span>↺</span>
+            <span>Қайта бастау</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="nav-tabs" aria-label="Ойын бөлімдері">
+        <button type="button" class="nav-tab active" data-tab="game1" onclick="switchTab('game1')">
+          <span>⚡</span>
+          <span>1-ойын: Команда жолы</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="game2" onclick="switchTab('game2')">
+          <span>🧠</span>
+          <span>2-ойын: Жад иерархиясы & Құрылым</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="game3" onclick="switchTab('game3')">
+          <span>🎯</span>
+          <span>3-ойын: АЛҚ және Жедел бағалау</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="module4" onclick="switchTab('module4')">
+          <span>🛠️</span>
+          <span>4. Практикалық тапсырмалар</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="app-main">
+
+    <!-- =================================================================== -->
+    <!-- MODULE 1: 1-ойын: Команда жолы (Fetch-Decode-Execute)               -->
+    <!-- =================================================================== -->
+    <section id="section-game1" class="module-section active">
+      <div class="glass-panel">
+        <div class="section-header">
+          <div>
+            <div class="badge-tag">⚡ 1-ОЙЫН • КОМАНДА ЖОЛЫ (FETCH — DECODE — EXECUTE)</div>
+            <h2 class="section-title">Команданың орындалу кезеңдері және Тірі Конвейер</h2>
+            <p class="section-desc">
+              Процессор командаларды үш негізгі кезең арқылы жүзеге асырады. Алдымен 3 кезеңді дұрыс ретпен орналастырып, әрқайсысының нақты әрекетін сәйкестендіріңіз.
+            </p>
+          </div>
+          <button type="button" class="btn btn-outline" onclick="resetGame1()">🔄 1-ойынды жаңарту</button>
+        </div>
+
+        <!-- Part A: Sequence & Action Matching -->
+        <h3 class="sub-title">А бөлімі: 3 кезеңді ретімен қойып, әрекетін сәйкестендір</h3>
+        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:12px;">
+          Төмендегі кезең атауларын 01 → 02 → 03 ретімен басып таңдаңыз да, әр кезеңнің астындағы сипаттамасын белгілеңіз:
+        </p>
+
+        <div class="phase-pool" id="g1PhasePool"></div>
+
+        <div class="stages-grid" id="g1StagesGrid"></div>
+
+        <div style="margin-top:16px; display:flex; flex-wrap:wrap; gap:10px;">
+          <button type="button" class="btn btn-outline" onclick="clearG1Stages()">↩ Таңдауды тазалау</button>
+          <button type="button" class="btn btn-primary" onclick="checkG1Stages()">✅ Кезеңдерді тексеру (+45 XP)</button>
+        </div>
+
+        <div id="g1PartAFeedback" class="feedback-box"></div>
+
+        <!-- Part B: Live CPU Pipeline Simulator -->
+        <div class="sim-box">
+          <div class="sim-controls">
+            <div>
+              <h3 class="sub-title" style="margin-bottom:2px;">Ә бөлімі: Тірі Процессор Конвейері (Симулятор)</h3>
+              <p style="font-size:0.82rem; color:var(--text-muted);">
+                Команданы таңдап, деректер пакетін өткізу үшін белсенді процессор бөлігін ретімен басыңыз!
+              </p>
+            </div>
+            <div class="instr-pills" id="simInstrPills"></div>
+          </div>
+
+          <!-- Animated Bus Trace SVG -->
+          <svg width="100%" height="26" viewBox="0 0 800 26" preserveAspectRatio="none" style="margin-bottom:10px;">
+            <line x1="20" y1="13" x2="780" y2="13" stroke="#00f5d4" stroke-width="3" class="bus-flow" />
+            <circle id="simPacketDot" cx="60" cy="13" r="7" fill="#f59e0b" />
+          </svg>
+
+          <div class="sim-prompt-banner">
+            <span id="simStepInstruction">Қадам 1: Команданы жадыдан алу үшін «Жад» бөлігін басыңыз.</span>
+            <span style="font-size:0.8rem; color:var(--amber-gold);" id="simProgressBadge">Прогресс: 0 / 4</span>
+          </div>
+
+          <div class="cpu-units-board" id="simUnitsBoard"></div>
+
+          <div class="sim-log" id="simLogBox">
+            [ЖҮЙЕ ДАЙЫН] Команда таңдалды: ADD 25, 17 → Күтілетін нәтиже: 42. Алдымен «Жад» бөлігін басыңыз.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 2: 2-ойын: Жылдам жад иерархиясы & Процессор құрылымы        -->
+    <!-- =================================================================== -->
+    <section id="section-game2" class="module-section">
+      <div class="glass-panel">
+        <div class="section-header">
+          <div>
+            <div class="badge-tag">🧠 2-ОЙЫН • ЖЫЛДАМ ЖАД ИЕРАРХИЯСЫ ЖӘНЕ ҚҰРЫЛЫМ</div>
+            <h2 class="section-title">Жад жылдамдығы пирамидасы және Процессор блок-сұлбасы</h2>
+            <p class="section-desc">
+              Процессорға жақын орналасқан жад түрлері деректерге қол жеткізуді жеделдетеді. Екі бөлімді де орындап, процессор сәулетін құрастырыңыз.
+            </p>
+          </div>
+          <button type="button" class="btn btn-outline" onclick="resetGame2()">🔄 2-ойынды жаңарту</button>
+        </div>
+
+        <!-- Part A: Memory Speed Hierarchy -->
+        <h3 class="sub-title">А бөлімі: Жылдам жад иерархиясы (Ең жақыннан → Алысқа дейін)</h3>
+        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
+          Сол жақтан жад түрін таңдап, оң жақтағы жылдамдық пен қашықтық деңгейіне орналастырыңыз.
+        </p>
+
+        <div class="two-col-grid">
+          <div class="item-bank">
+            <div style="font-size:0.78rem; font-weight:800; color:var(--neon-cyan); text-transform:uppercase;">Жад түрлері (таңдаңыз):</div>
+            <div id="g2MemBank" style="display:flex; flex-direction:column; gap:8px;"></div>
+            <div id="g2MemHint" style="font-size:0.8rem; color:#fde68a; margin-top:4px;">
+              Жад түрін басыңыз, содан кейін пирамида ұяшығын таңдаңыз.
+            </div>
+          </div>
+
+          <div>
+            <div class="pyramid-slots" id="g2MemPyramid"></div>
+            <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" onclick="checkG2Memory()">✅ Иерархияны тексеру (+35 XP)</button>
+            </div>
+            <div id="g2MemFeedback" class="feedback-box"></div>
+          </div>
+        </div>
+
+        <!-- Part B: CPU Block Diagram Builder -->
+        <div style="margin-top:30px; padding-top:24px; border-top:1px solid var(--border-subtle);">
+          <h3 class="sub-title">Ә бөлімі: Процессор Басқару Мұнарасының блок-сұлбасын құрастыр</h3>
+          <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
+            Процессордың үш негізгі бөлігін (<strong>Басқару құрылғысы</strong>, <strong>АЛҚ</strong>, <strong>Регистр / Кэш</strong>) және сыртқы блоктарды (<strong>Кіріс құрылғылары</strong>, <strong>Жад</strong>, <strong>Шығыс құрылғылары</strong>) өз орнына қойыңыз.
+          </p>
+
+          <div class="two-col-grid">
+            <div class="item-bank">
+              <div style="font-size:0.78rem; font-weight:800; color:#c4b5fd; text-transform:uppercase;">Құрылымдық блоктар:</div>
+              <div id="g2ArchBank" style="display:flex; flex-direction:column; gap:8px;"></div>
+              <div id="g2ArchHint" style="font-size:0.8rem; color:#fde68a; margin-top:4px;">
+                Блокты таңдап, оң жақтағы сұлба ұяшығына орналастырыңыз.
+              </div>
+            </div>
+
+            <div class="arch-diagram">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <button type="button" class="arch-slot" data-arch-slot="input_dev" onclick="placeArchBlock('input_dev')">
+                  <div class="arch-slot-hint">1. Бағдарламалардың командаларын қабылдайды</div>
+                  <div class="arch-slot-val">+ Блок қою</div>
+                </button>
+                <button type="button" class="arch-slot" data-arch-slot="main_mem" onclick="placeArchBlock('main_mem')">
+                  <div class="arch-slot-hint">2. Бағдарламалар мен деректер сақталатын орта</div>
+                  <div class="arch-slot-val">+ Блок қою</div>
+                </button>
+              </div>
+
+              <!-- Central CPU Box -->
+              <div class="arch-cpu-core">
+                <div class="arch-cpu-label">
+                  <span>⚙️ ПРОЦЕССОР (ҮШ НЕГІЗГІ БӨЛІК)</span>
+                  <span style="color:var(--neon-cyan);">Шиналар арқылы байланыс</span>
+                </div>
+                <div class="arch-row-3">
+                  <button type="button" class="arch-slot" data-arch-slot="cu_unit" onclick="placeArchBlock('cu_unit')">
+                    <div class="arch-slot-hint">3. Командаларды реттейді, бөліктерді үйлестіреді</div>
+                    <div class="arch-slot-val">+ Блок қою</div>
+                  </button>
+                  <button type="button" class="arch-slot" data-arch-slot="alu_unit" onclick="placeArchBlock('alu_unit')">
+                    <div class="arch-slot-hint">4. Арифметикалық және логикалық амалдар</div>
+                    <div class="arch-slot-val">+ Блок қою</div>
+                  </button>
+                  <button type="button" class="arch-slot" data-arch-slot="reg_cache" onclick="placeArchBlock('reg_cache')">
+                    <div class="arch-slot-hint">5. Деректер мен нұсқауларды уақытша сақтайды</div>
+                    <div class="arch-slot-val">+ Блок қою</div>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <button type="button" class="arch-slot" style="width:100%;" data-arch-slot="output_dev" onclick="placeArchBlock('output_dev')">
+                  <div class="arch-slot-hint">6. Өңделген нәтижені пайдаланушыға көрсетеді</div>
+                  <div class="arch-slot-val">+ Блок қою</div>
+                </button>
+              </div>
+
+              <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-violet" onclick="checkG2Arch()">✅ Блок-сұлбаны тексеру (+45 XP)</button>
+              </div>
+              <div id="g2ArchFeedback" class="feedback-box"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 3: 3-ойын: АЛҚ және Бөліктер викторинасы (Жедел бағалау)      -->
+    <!-- =================================================================== -->
+    <section id="section-game3" class="module-section">
+      <div class="glass-panel">
+        <div class="section-header">
+          <div>
+            <div class="badge-tag">🎯 3-ОЙЫН • АЛҚ ЖӘНЕ ЖЕДЕЛ БАҒАЛАУ</div>
+            <h2 class="section-title">Арифметикалық-логикалық амалдар, бөліктер және Жедел бағалау</h2>
+            <p class="section-desc">
+              АЛҚ операцияларын (<code>25 + 17 = 42</code>, <code>X &gt; 10 → ИӘ</code>), процессор бөліктерін, ақауларды талдауды және 4 «Жедел бағалау» сұрағын шешіңіз.
+            </p>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="pill-stat">Ұпай: <strong id="g3ScoreText">0 / 10</strong></span>
+            <button type="button" class="btn btn-outline" onclick="resetGame3()">🔄 Қайта бастау</button>
+          </div>
+        </div>
+
+        <div class="quiz-grid" id="g3QuizContainer"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 4: Практикалық тапсырмалар (Оқушыларға арналған тапсырмалар)  -->
+    <!-- =================================================================== -->
+    <section id="section-module4" class="module-section">
+      <div class="glass-panel">
+        <div class="section-header">
+          <div>
+            <div class="badge-tag">🛠️ 4-БӨЛІМ • СЫНЫПТЫҚ ЖӘНЕ ЖЕКЕ ТАПСЫРМАЛАР</div>
+            <h2 class="section-title">Ойын «Команданы орында» және Практикалық жұмыс парағы</h2>
+            <p class="section-desc">
+              Сыныпта топтық рөлдік ойын ұйымдастырыңыз («1. Түсіну → 2. Орындау → 3. Талқылау») және өзін-өзі тексеру тапсырмаларын орындаңыз.
+            </p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-gold" onclick="openCertificateModal()">🏆 Нәтиже сертификатын ашу</button>
+            <button type="button" class="btn btn-outline" onclick="resetModule4()">🔄 Тапсырмаларды тазалау</button>
+          </div>
+        </div>
+
+        <!-- Classroom Role-Play Mission -->
+        <div class="roleplay-box">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+            <div>
+              <h3 class="sub-title" style="color:#6ee7b7;">🎭 Сыныптық ойын: «Команданы орында» (Рөлдік симулятор)</h3>
+              <p style="font-size:0.86rem; color:#d1fae5;">
+                Оқушы рөлдері арқылы команданы 3 кезеңнен (<strong>1. Түсіну</strong> → <strong>2. Орындау</strong> → <strong>3. Талқылау</strong>) өткізіңіз.
+              </p>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="generateRandomCommand()">🎲 Кездейсоқ команда беру</button>
+          </div>
+
+          <div style="margin-top:12px; padding:12px 16px; border-radius:var(--radius-md); background:rgba(10, 14, 26, 0.85); border:1px solid var(--neon-cyan);">
+            <span style="font-size:0.78rem; color:var(--text-muted); display:block;">АҒЫМДАҒЫ ТОПТЫҚ КОМАНДА:</span>
+            <strong id="randomCmdText" style="font-size:1.05rem; color:var(--neon-cyan); font-family:monospace;">
+              КОМАНДА: 25 + 17 есепте және нәтижені 40-пен салыстыр (X &gt; 40?)
+            </strong>
+          </div>
+
+          <!-- Timer Bar -->
+          <div class="timer-bar">
+            <div>
+              <span style="font-size:0.76rem; color:var(--text-muted); display:block;">СЫНЫПТЫҚ ТАЙМЕР (3 МИНУТ):</span>
+              <span class="timer-display" id="classTimerText">03:00</span>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" onclick="startClassTimer()">▶ Бастау</button>
+              <button type="button" class="btn btn-outline" onclick="pauseClassTimer()">⏸ Кідірту</button>
+              <button type="button" class="btn btn-outline" onclick="resetClassTimer()">↺ 03:00</button>
+            </div>
+          </div>
+
+          <!-- Group Stages & CPU Roles -->
+          <div class="roles-grid">
+            <div class="role-card">
+              <h4>1-кезең: ТҮСІНУ</h4>
+              <p>Команданың мақсатын және әр оқушының рөлін (Жад, Басқару құрылғысы, АЛҚ, Регистр) анықтау.</p>
+            </div>
+            <div class="role-card">
+              <h4>2-кезең: ОРЫНДАУ</h4>
+              <p>Өз рөлін атқарып, АЛУ → ДЕКОДТАУ → ОРЫНДАУ тізбегі бойынша тапсырманы жүзеге асыру.</p>
+            </div>
+            <div class="role-card">
+              <h4>3-кезең: ТАЛҚЫЛАУ</h4>
+              <p>Алынған нәтижені бірігіп талдап, ортақ қорытынды шығару.</p>
+            </div>
+            <div class="role-card">
+              <h4>⚙️ Процессор рөлдері</h4>
+              <p><strong>Жад:</strong> команданы сақтайды • <strong>Басқару құрылғысы:</strong> үйлестіреді • <strong>АЛҚ:</strong> есептейді • <strong>Регистр:</strong> жылдам сақтайды.</p>
+            </div>
+          </div>
+
+          <!-- Interactive Checklist -->
+          <div style="margin-top:14px;">
+            <label class="checklist-row">
+              <input type="checkbox" id="chkRole1" onchange="toggleRoleChecklist()" />
+              <span>1. Түсіну кезеңі орындалды (рөлдер бөлінді және команда мақсаты анықталды)</span>
+            </label>
+            <label class="checklist-row">
+              <input type="checkbox" id="chkRole2" onchange="toggleRoleChecklist()" />
+              <span>2. Орындау кезеңі орындалды (әр рөл өз әрекетін ретімен көрсетті)</span>
+            </label>
+            <label class="checklist-row">
+              <input type="checkbox" id="chkRole3" onchange="toggleRoleChecklist()" />
+              <span>3. Талқылау кезеңі орындалды (нәтиже тексеріліп, қорытынды жасалды)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Worksheet Task 1: Fill in the Blanks -->
+        <div class="worksheet-card">
+          <h3 class="sub-title">Тапсырма 4.1: Негізгі ұғымдарды толықтыр</h3>
+          <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">
+            Бос орындарға презентациядағы негізгі терминдерді жазып тексеріңіз:
+          </p>
+
+          <div class="fill-row">
+            <span>1. Командаларды өңдейтін орталық, «компьютердің миы» —</span>
+            <input type="text" class="text-input" id="m4Blank1" placeholder="термин..." />
+          </div>
+          <div class="fill-row">
+            <span>2. Арифметикалық және логикалық операцияларды орындайтын бөлік —</span>
+            <input type="text" class="text-input" id="m4Blank2" placeholder="қысқаша атауы..." />
+          </div>
+          <div class="fill-row">
+            <span>3. Процессордың ішіндегі ең кішкентай және ең жылдам жад —</span>
+            <input type="text" class="text-input" id="m4Blank3" placeholder="термин..." />
+          </div>
+          <div class="fill-row">
+            <span>4. Бөліктер арасында деректер мен сигналдарды тасымалдайтын байланыс жолдары —</span>
+            <input type="text" class="text-input" id="m4Blank4" placeholder="термин..." />
+          </div>
+
+          <button type="button" class="btn btn-primary" style="margin-top:8px;" onclick="checkM4Blanks()">✅ Жауаптарды тексеру (+30 XP)</button>
+          <div id="m4BlanksFeedback" class="feedback-box"></div>
+        </div>
+
+        <!-- Worksheet Task 2: Cause-and-Effect Chain -->
+        <div class="worksheet-card">
+          <h3 class="sub-title">Тапсырма 4.2: Себеп-салдар тізбегі — «Егер процессор болмаса не болады?»</h3>
+          <p style="font-size:0.85rem; color:var(--text-muted);">
+            Компьютер неліктен команданы орындай алмайтынын реттік тізбек бойынша сәйкестендіріңіз:
+          </p>
+
+          <div class="chain-grid">
+            <div>
+              <div style="font-size:0.76rem; color:var(--neon-cyan); font-weight:800; margin-bottom:4px;">1-қадам (Басталуы)</div>
+              <select class="stage-select" id="chainStep1">
+                <option value="">-- Таңдаңыз --</option>
+                <option value="cmd_given">Команда беріледі (Пернетақта, бағдарлама немесе файл)</option>
+                <option value="no_ctrl">Басқару жоқ (Есептеулер, шешімдер жасалмайды)</option>
+                <option value="no_res">Нәтиже шықпайды (Экранда жауап жоқ)</option>
+                <option value="no_proc">Өңдеу жүрмейді (Процессор команданы талдамайды)</option>
+              </select>
+            </div>
+            <div>
+              <div style="font-size:0.76rem; color:var(--neon-cyan); font-weight:800; margin-bottom:4px;">2-қадам</div>
+              <select class="stage-select" id="chainStep2">
+                <option value="">-- Таңдаңыз --</option>
+                <option value="cmd_given">Команда беріледі (Пернетақта, бағдарлама немесе файл)</option>
+                <option value="no_ctrl">Басқару жоқ (Есептеулер, шешімдер жасалмайды)</option>
+                <option value="no_res">Нәтиже шықпайды (Экранда жауап жоқ)</option>
+                <option value="no_proc">Өңдеу жүрмейді (Процессор команданы талдамайды)</option>
+              </select>
+            </div>
+            <div>
+              <div style="font-size:0.76rem; color:var(--neon-cyan); font-weight:800; margin-bottom:4px;">3-қадам</div>
+              <select class="stage-select" id="chainStep3">
+                <option value="">-- Таңдаңыз --</option>
+                <option value="cmd_given">Команда беріледі (Пернетақта, бағдарлама немесе файл)</option>
+                <option value="no_ctrl">Басқару жоқ (Есептеулер, шешімдер жасалмайды)</option>
+                <option value="no_res">Нәтиже шықпайды (Экранда жауап жоқ)</option>
+                <option value="no_proc">Өңдеу жүрмейді (Процессор команданы талдамайды)</option>
+              </select>
+            </div>
+            <div>
+              <div style="font-size:0.76rem; color:var(--neon-cyan); font-weight:800; margin-bottom:4px;">4-қадам (Қорытынды)</div>
+              <select class="stage-select" id="chainStep4">
+                <option value="">-- Таңдаңыз --</option>
+                <option value="cmd_given">Команда беріледі (Пернетақта, бағдарлама немесе файл)</option>
+                <option value="no_ctrl">Басқару жоқ (Есептеулер, шешімдер жасалмайды)</option>
+                <option value="no_res">Нәтиже шықпайды (Экранда жауап жоқ)</option>
+                <option value="no_proc">Өңдеу жүрмейді (Процессор команданы талдамайды)</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-violet" onclick="checkM4Chain()">✅ Тізбекті тексеру (+30 XP)</button>
+          <div id="m4ChainFeedback" class="feedback-box"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    Процессор Басқару Мұнарасы • «Процессор басқару мұнарасы — визуализация» материалы негізінде жасалған
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- QUICK THEORY DRAWER / MODAL                                           -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop" id="theoryModal" onclick="if(event.target===this) closeTheoryModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <span class="badge-tag" style="margin-bottom:4px;">📘 АНЫҚТАМАЛЫҚ</span>
+          <h3 class="section-title" style="font-size:1.25rem;">Процессор туралы қысқаша теория</h3>
+        </div>
+        <button type="button" class="btn btn-outline" onclick="closeTheoryModal()">✕ Жабу</button>
+      </div>
+
+      <div class="theory-grid">
+        <div class="theory-item">
+          <h4>🧠 Процессор деген не?</h4>
+          <p>Компьютердің командаларды өңдейтін орталығы, компьютердің миы. Бағдарламалардағы нұсқауларды орындайды, деректерді өңдеп нәтиже береді.</p>
+        </div>
+        <div class="theory-item">
+          <h4>🎛️ Басқару құрылғысы</h4>
+          <p>Бағдарламаларды басқарады, командаларды реттейді және процессор бөліктерінің жұмысын үйлестіреді.</p>
+        </div>
+        <div class="theory-item">
+          <h4>🔢 АЛҚ (Арифметикалық-логикалық құрылғы)</h4>
+          <p>Арифметикалық есептеулерді (мысалы: <code>25 + 17 = 42</code>) және логикалық салыстыруларды (мысалы: <code>X &gt; 10 → ИӘ</code>) орындайды.</p>
+        </div>
+        <div class="theory-item">
+          <h4>⚡ Регистр және Кэш жады</h4>
+          <p><strong>Регистр</strong> — процессор ішіндегі ең кішкентай әрі ең жылдам жад. <strong>Кэш</strong> — процессорға өте жақын орналасқан жылдам жад, деректерге қол жеткізуді жеделдетеді.</p>
+        </div>
+        <div class="theory-item">
+          <h4>🔄 Команда жолы (3 кезең)</h4>
+          <p><strong>01 АЛУ:</strong> команда жадыдан алынады → <strong>02 ДЕКОДТАУ:</strong> талданады → <strong>03 ОРЫНДАУ:</strong> орындалып нәтиже алынады.</p>
+        </div>
+        <div class="theory-item">
+          <h4>🔌 Шиналар</h4>
+          <p>Процессордың негізгі бөліктері (АЛҚ, Басқару құрылғысы, Регистр, Кэш) мен жад арасында ақпарат тасымалдайтын байланыс арналары.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- COMPLETION CERTIFICATE / SUMMARY MODAL                                -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop" id="certModal" onclick="if(event.target===this) closeCertificateModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="section-title" style="font-size:1.2rem;">🏆 Оқу жетістігінің қорытындысы</h3>
+        <button type="button" class="btn btn-outline" onclick="closeCertificateModal()">✕ Жабу</button>
+      </div>
+
+      <div class="cert-frame">
+        <div style="font-size:2.4rem; margin-bottom:8px;">🎖️</div>
+        <div style="font-size:0.8rem; letter-spacing:0.08em; color:var(--amber-gold); font-weight:800;">
+          ПРОЦЕССОР БАСҚАРУ МҰНАРАСЫ
+        </div>
+        <h4 style="font-size:1.4rem; color:#ffffff; margin:8px 0;" id="certRankTitle">1-деңгей: Жас Инженер</h4>
+        <p style="font-size:0.9rem; color:#cbd5e1; max-width:520px; margin:0 auto 16px;">
+          Сіз «Процессор: компьютердің командаларды өңдейтін орталығы» тақырыбы бойынша команда жолын, жад иерархиясын және АЛҚ қызметін сәтті меңгердіңіз!
+        </p>
+
+        <div style="display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin-bottom:18px;">
+          <div class="pill-stat">Жалпы ұпай: <strong id="certTotalXp">0 XP</strong></div>
+          <div class="pill-stat">Викторина: <strong id="certQuizScore">0 / 10</strong></div>
+          <div class="pill-stat">Серия: <strong id="certStreak">0</strong></div>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="closeCertificateModal()">Жалғастыру</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VANILLA JAVASCRIPT LOGIC                                              -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. STATE & LOCAL STORAGE
+    // -----------------------------------------------------------------------
+    const STORAGE_KEY = 'cpu_control_tower_v1';
+
+    const defaultState = {
+      xp: 0,
+      streak: 0,
+      soundOn: true,
+      activeTab: 'game1',
+      // Game 1
+      g1ChosenOrder: [],
+      g1Actions: { 0: '', 1: '', 2: '' },
+      g1PartASolved: false,
+      simInstrIndex: 0,
+      simStepIndex: 0,
+      simCompletedInstrs: [],
+      // Game 2
+      g2SelectedMem: null,
+      g2MemSlots: { tier1: null, tier2: null, tier3: null },
+      g2MemSolved: false,
+      g2SelectedArch: null,
+      g2ArchSlots: {
+        input_dev: null,
+        main_mem: null,
+        cu_unit: null,
+        alu_unit: null,
+        reg_cache: null,
+        output_dev: null
+      },
+      g2ArchSolved: false,
+      // Game 3
+      g3Answers: {},
+      // Module 4
+      m4RoleChecks: [false, false, false],
+      m4RoleBonusGiven: false,
+      m4BlanksSolved: false,
+      m4ChainSolved: false
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(defaultState));
+        const parsed = JSON.parse(raw);
+        return {
+          ...JSON.parse(JSON.stringify(defaultState)),
+          ...parsed,
+          g1Actions: { ...defaultState.g1Actions, ...(parsed.g1Actions || {}) },
+          g2MemSlots: { ...defaultState.g2MemSlots, ...(parsed.g2MemSlots || {}) },
+          g2ArchSlots: { ...defaultState.g2ArchSlots, ...(parsed.g2ArchSlots || {}) }
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. WEB AUDIO SYNTHESIZER
+    // -----------------------------------------------------------------------
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!state.soundOn) return null;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playSound(type) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(540, now);
+          osc.frequency.exponentialRampToValueAtTime(720, now + 0.05);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        } else if (type === 'success') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        } else if (type === 'levelup') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(554.37, now + 0.09);
+          osc.frequency.setValueAtTime(659.25, now + 0.18);
+          osc.frequency.setValueAtTime(880, now + 0.27);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          osc.start(now);
+          osc.stop(now + 0.5);
+        } else if (type === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(160, now + 0.18);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }
+      } catch (e) {
+        // Ignore audio errors
+      }
+    }
+
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      saveState();
+      updateSoundBtn();
+      if (state.soundOn) {
+        playSound('click');
+        showToast('Дыбыс эффектілері қосылды', 'info');
+      } else {
+        showToast('Дыбыс эффектілері өшірілді', 'info');
+      }
+    }
+
+    function updateSoundBtn() {
+      document.getElementById('soundIcon').textContent = state.soundOn ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = state.soundOn ? 'Дыбыс' : 'Үнсіз';
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. TOAST & GAMIFICATION HUD
+    // -----------------------------------------------------------------------
+    function showToast(msg, kind = 'info') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `toast ${kind}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    function getRankDetails(xp) {
+      if (xp >= 280) {
+        return { label: '3-деңгей: Басқару Мұнарасының Шебері', pct: 100 };
+      }
+      if (xp >= 140) {
+        return {
+          label: '2-деңгей: Архитектор',
+          pct: Math.min(100, Math.round(((xp - 140) / 140) * 100))
+        };
+      }
+      return {
+        label: '1-деңгей: Жас Инженер',
+        pct: Math.min(100, Math.round((xp / 140) * 100))
+      };
+    }
+
+    function addXP(points, reason) {
+      const oldRank = getRankDetails(state.xp).label;
+      state.xp += points;
+      state.streak += 1;
+      const newRank = getRankDetails(state.xp).label;
+
+      if (oldRank !== newRank) {
+        playSound('levelup');
+        showToast(`🎉 Жаңа дәреже: ${newRank}! (+${points} XP)`, 'gold');
+      } else {
+        playSound('success');
+        if (reason) showToast(`+${points} XP • ${reason}`, 'success');
+      }
+      saveState();
+      updateHUD();
+    }
+
+    function resetStreak() {
+      state.streak = 0;
+      saveState();
+      updateHUD();
+      playSound('error');
+    }
+
+    function updateHUD() {
+      const rank = getRankDetails(state.xp);
+      document.getElementById('hudRankLabel').textContent = rank.label;
+      document.getElementById('hudXpText').textContent = `${state.xp} XP`;
+      document.getElementById('hudXpBar').style.width = `${rank.pct}%`;
+      document.getElementById('hudStreakText').textContent = state.streak;
+    }
+
+    function resetAllProgress() {
+      playSound('click');
+      localStorage.removeItem(STORAGE_KEY);
+      state = JSON.parse(JSON.stringify(defaultState));
+      saveState();
+      updateHUD();
+      updateSoundBtn();
+      switchTab(state.activeTab);
+      renderGame1();
+      renderGame2();
+      renderGame3();
+      renderModule4();
+      showToast('Барлық прогресс нөлден қайта басталды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. NAVIGATION & MODALS
+    // -----------------------------------------------------------------------
+    function switchTab(tabId) {
+      playSound('click');
+      state.activeTab = tabId;
+      saveState();
+
+      document.querySelectorAll('.module-section').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(`section-${tabId}`);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
+      });
+    }
+
+    function openTheoryModal() {
+      playSound('click');
+      document.getElementById('theoryModal').classList.add('open');
+    }
+
+    function closeTheoryModal() {
+      playSound('click');
+      document.getElementById('theoryModal').classList.remove('open');
+    }
+
+    function openCertificateModal() {
+      playSound('levelup');
+      const rank = getRankDetails(state.xp);
+      const quizCorrect = Object.keys(state.g3Answers).filter(k => {
+        const q = G3_QUESTIONS.find(item => item.id === k);
+        return q && state.g3Answers[k] === q.correct;
+      }).length;
+
+      document.getElementById('certRankTitle').textContent = rank.label;
+      document.getElementById('certTotalXp').textContent = `${state.xp} XP`;
+      document.getElementById('certQuizScore').textContent = `${quizCorrect} / ${G3_QUESTIONS.length}`;
+      document.getElementById('certStreak').textContent = state.streak;
+      document.getElementById('certModal').classList.add('open');
+    }
+
+    function closeCertificateModal() {
+      playSound('click');
+      document.getElementById('certModal').classList.remove('open');
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. GAME 1: Fetch-Decode-Execute & Live Pipeline Simulator
+    // -----------------------------------------------------------------------
+    const G1_PHASES = [
+      { id: 'fetch', title: '01 АЛУ', action: 'Команда жадыдан алынып, процессорға жеткізіледі' },
+      { id: 'decode', title: '02 ДЕКОДТАУ', action: 'Команда талданып, не істеу керегі анықталады' },
+      { id: 'execute', title: '03 ОРЫНДАУ', action: 'Команда орындалып, нәтиже алынады' }
+    ];
+
+    const SIM_INSTRUCTIONS = [
+      {
+        id: 'add',
+        code: 'ADD 25, 17',
+        label: 'ADD 25, 17 (Арифметикалық қосу)',
+        steps: [
+          {
+            unit: 'mem',
+            prompt: '1-қадам (01 АЛУ): Команданы негізгі жадыдан алу үшін «Жад» бөлігін басыңыз.',
+            log: '[01 АЛУ] Жадтан «ADD 25, 17» командасы оқылып, шина арқылы процессорға жеткізілді.'
+          },
+          {
+            unit: 'cu',
+            prompt: '2-қадам (02 ДЕКОДТАУ): Команданы талдау үшін «Басқару құрылғысын» басыңыз.',
+            log: '[02 ДЕКОДТАУ] Басқару құрылғысы команданы талдады: 25 және 17 сандарын қосу керек!'
+          },
+          {
+            unit: 'alu',
+            prompt: '3-қадам (03 ОРЫНДАУ): Есептеуді орындау үшін «АЛҚ» бөлігін басыңыз.',
+            log: '[03 ОРЫНДАУ] АЛҚ арифметикалық амалды орындады: 25 + 17 = 42!'
+          },
+          {
+            unit: 'reg',
+            prompt: '4-қадам (САҚТАУ): 42 нәтижесін жылдам сақтау үшін «Регистр» бөлігін басыңыз.',
+            log: '[НӘТИЖЕ] 42 мәні Регистрге жазылды! «ADD 25, 17» командасы сәтті аяқталды.'
+          }
+        ]
+      },
+      {
+        id: 'cmp',
+        code: 'CMP X > 10',
+        label: 'CMP X > 10 (Логикалық салыстыру, X = 18)',
+        steps: [
+          {
+            unit: 'mem',
+            prompt: '1-қадам (01 АЛУ): Шартты команданы алу үшін «Жад» бөлігін басыңыз.',
+            log: '[01 АЛУ] Жадтан «CMP X > 10» (X=18) командасы процессорға жеткізілді.'
+          },
+          {
+            unit: 'cu',
+            prompt: '2-қадам (02 ДЕКОДТАУ): Шартты талдау үшін «Басқару құрылғысын» басыңыз.',
+            log: '[02 ДЕКОДТАУ] Басқару құрылғысы салыстыру операциясын анықтады: X > 10.'
+          },
+          {
+            unit: 'alu',
+            prompt: '3-қадам (03 ОРЫНДАУ): Логикалық шартты тексеру үшін «АЛҚ» бөлігін басыңыз.',
+            log: '[03 ОРЫНДАУ] АЛҚ логикалық амалды орындады: 18 > 10 → Нәтиже: ИӘ!'
+          },
+          {
+            unit: 'reg',
+            prompt: '4-қадам (САҚТАУ): «ИӘ» логикалық белгісін сақтау үшін «Регистр» бөлігін басыңыз.',
+            log: '[НӘТИЖЕ] «ИӘ» мәні Регистрге сақталды! Басқару құрылғысы келесі тармаққа көшті.'
+          }
+        ]
+      },
+      {
+        id: 'load',
+        code: 'LOAD R1, [MEM]',
+        label: 'LOAD R1, [MEM] (Деректі жадыдан жүктеу)',
+        steps: [
+          {
+            unit: 'mem',
+            prompt: '1-қадам (01 АЛУ): Дерек пен команданы алу үшін «Жад» бөлігін басыңыз.',
+            log: '[01 АЛУ] Жад ұяшығынан [MEM] дерегі мен LOAD нұсқауы оқылды.'
+          },
+          {
+            unit: 'cu',
+            prompt: '2-қадам (02 ДЕКОДТАУ): Бағыттауды анықтау үшін «Басқару құрылғысын» басыңыз.',
+            log: '[02 ДЕКОДТАУ] Басқару құрылғысы деректі R1 регистріне жіберуді үйлестірді.'
+          },
+          {
+            unit: 'alu',
+            prompt: '3-қадам (03 ОРЫНДАУ): Адресті растау үшін «АЛҚ» бөлігін басыңыз.',
+            log: '[03 ОРЫНДАУ] АЛҚ жад адресін есептеп растады.'
+          },
+          {
+            unit: 'reg',
+            prompt: '4-қадам (САҚТАУ): Деректі R1 ұяшығына орналастыру үшін «Регистр» бөлігін басыңыз.',
+            log: '[НӘТИЖЕ] Дерек R1 регистрінде сақталды — енді процессор онымен бірден жұмыс істей алады!'
+          }
+        ]
+      }
+    ];
+
+    const SIM_UNITS = [
+      { id: 'mem', icon: '🗄️', name: 'Жад', sub: 'Негізгі жад (командалар сақталады)', x: 80 },
+      { id: 'cu', icon: '🎛️', name: 'Басқару құрылғысы', sub: 'Талдайды және үйлестіреді', x: 300 },
+      { id: 'alu', icon: '🔢', name: 'АЛҚ', sub: 'Арифметикалық-логикалық құрылғы', x: 520 },
+      { id: 'reg', icon: '⚡', name: 'Регистр', sub: 'Ең жылдам ішкі жад', x: 720 }
+    ];
+
+    let g1PoolShuffled = [];
+
+    function renderGame1() {
+      if (g1PoolShuffled.length === 0) {
+        g1PoolShuffled = [...G1_PHASES].sort(() => Math.random() - 0.5);
+      }
+
+      const poolEl = document.getElementById('g1PhasePool');
+      poolEl.innerHTML = '';
+
+      g1PoolShuffled.forEach(p => {
+        const picked = state.g1ChosenOrder.includes(p.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip-btn';
+        btn.disabled = picked || state.g1PartASolved;
+        btn.textContent = p.title;
+        btn.onclick = () => {
+          playSound('click');
+          state.g1ChosenOrder.push(p.id);
+          saveState();
+          renderGame1();
+        };
+        poolEl.appendChild(btn);
+      });
+
+      const gridEl = document.getElementById('g1StagesGrid');
+      gridEl.innerHTML = '';
+
+      for (let i = 0; i < 3; i++) {
+        const chosenId = state.g1ChosenOrder[i];
+        const phaseObj = G1_PHASES.find(item => item.id === chosenId);
+        const card = document.createElement('div');
+        card.className = `stage-slot-card ${phaseObj ? 'filled' : ''}`;
+
+        const optionsHtml = G1_PHASES.map(opt => {
+          const sel = state.g1Actions[i] === opt.id ? 'selected' : '';
+          return `<option value="${opt.id}" ${sel}>${opt.action}</option>`;
+        }).join('');
+
+        card.innerHTML = `
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <span class="stage-num">0${i + 1}</span>
+            <span style="font-size:0.76rem; color:var(--text-muted); font-weight:700;">${i + 1}-кезең</span>
+          </div>
+          <div style="font-size:1.05rem; font-weight:800; color:${phaseObj ? 'var(--neon-cyan)' : 'var(--text-dim)'};">
+            ${phaseObj ? phaseObj.title : 'Кезең таңдалмаған'}
+          </div>
+          <label style="font-size:0.78rem; color:var(--text-muted);">Осы кезеңнің әрекеті:</label>
+          <select class="stage-select" ${state.g1PartASolved ? 'disabled' : ''} onchange="setG1Action(${i}, this.value)">
+            <option value="">-- Әрекетті таңдаңыз --</option>
+            ${optionsHtml}
+          </select>
+        `;
+        gridEl.appendChild(card);
+      }
+
+      renderSimulator();
+    }
+
+    function setG1Action(slotIdx, val) {
+      playSound('click');
+      state.g1Actions[slotIdx] = val;
+      saveState();
+    }
+
+    function clearG1Stages() {
+      if (state.g1PartASolved) return;
+      playSound('click');
+      state.g1ChosenOrder = [];
+      state.g1Actions = { 0: '', 1: '', 2: '' };
+      document.getElementById('g1PartAFeedback').classList.remove('show');
+      saveState();
+      renderGame1();
+    }
+
+    function checkG1Stages() {
+      const fb = document.getElementById('g1PartAFeedback');
+      fb.className = 'feedback-box show';
+
+      if (state.g1ChosenOrder.length < 3 || !state.g1Actions[0] || !state.g1Actions[1] || !state.g1Actions[2]) {
+        playSound('error');
+        fb.classList.add('warn');
+        fb.textContent = '⚠️ Барлық 3 кезеңді ретімен таңдап, әрқайсысының әрекетін белгілеңіз.';
+        return;
+      }
+
+      const expected = ['fetch', 'decode', 'execute'];
+      const orderOk = expected.every((id, idx) => state.g1ChosenOrder[idx] === id);
+      const actionsOk = expected.every((id, idx) => state.g1Actions[idx] === id);
+
+      if (orderOk && actionsOk) {
+        fb.classList.add('success');
+        fb.innerHTML = '✅ Өте тамаша! Команда жолы дұрыс құрастырылды: <strong>01 АЛУ → 02 ДЕКОДТАУ → 03 ОРЫНДАУ</strong>.';
+        if (!state.g1PartASolved) {
+          state.g1PartASolved = true;
+          saveState();
+          addXP(45, 'Команда жолының 3 кезеңі дұрыс реттелді');
+          renderGame1();
+        } else {
+          playSound('success');
+        }
+      } else {
+        resetStreak();
+        fb.classList.add('error');
+        fb.innerHTML = '❌ Қате бар. Еске түсіріңіз: <strong>01 АЛУ</strong> (жадыдан алынады) → <strong>02 ДЕКОДТАУ</strong> (талданады) → <strong>03 ОРЫНДАУ</strong> (орындалып нәтиже алынады).';
+      }
+    }
+
+    function renderSimulator() {
+      const pillsEl = document.getElementById('simInstrPills');
+      pillsEl.innerHTML = '';
+
+      SIM_INSTRUCTIONS.forEach((ins, idx) => {
+        const done = state.simCompletedInstrs.includes(ins.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `instr-pill ${state.simInstrIndex === idx ? 'active' : ''}`;
+        btn.textContent = `${done ? '✓ ' : ''}${ins.code}`;
+        btn.onclick = () => {
+          playSound('click');
+          state.simInstrIndex = idx;
+          state.simStepIndex = 0;
+          saveState();
+          renderSimulator();
+        };
+        pillsEl.appendChild(btn);
+      });
+
+      const currentInstr = SIM_INSTRUCTIONS[state.simInstrIndex];
+      const stepIdx = state.simStepIndex;
+      const totalSteps = currentInstr.steps.length;
+      const isFinished = stepIdx >= totalSteps;
+
+      document.getElementById('simProgressBadge').textContent = `Прогресс: ${Math.min(stepIdx, totalSteps)} / ${totalSteps}`;
+      document.getElementById('simStepInstruction').textContent = isFinished
+        ? `🎉 «${currentInstr.label}» командасы толық орындалды! Басқа команданы таңдаңыз.`
+        : currentInstr.steps[stepIdx].prompt;
+
+      const boardEl = document.getElementById('simUnitsBoard');
+      boardEl.innerHTML = '';
+
+      SIM_UNITS.forEach((u, uIdx) => {
+        const isTarget = !isFinished && currentInstr.steps[stepIdx].unit === u.id;
+        const isDone = uIdx < stepIdx;
+        const card = document.createElement('div');
+        card.className = `cpu-unit-node ${isTarget ? 'target-hint' : ''} ${isDone ? 'completed-unit' : ''}`;
+        card.onclick = () => handleSimUnitClick(u.id, u.x);
+        card.innerHTML = `
+          <div class="unit-icon">${u.icon}</div>
+          <div class="unit-name">${u.name}</div>
+          <div class="unit-sub">${u.sub}</div>
+        `;
+        boardEl.appendChild(card);
+      });
+    }
+
+    function handleSimUnitClick(unitId, svgX) {
+      const currentInstr = SIM_INSTRUCTIONS[state.simInstrIndex];
+      const stepIdx = state.simStepIndex;
+
+      if (stepIdx >= currentInstr.steps.length) {
+        showToast('Бұл команда аяқталды. Жоғарыдан келесі команданы таңдаңыз!', 'info');
+        return;
+      }
+
+      const expectedStep = currentInstr.steps[stepIdx];
+      if (unitId === expectedStep.unit) {
+        playSound('click');
+        document.getElementById('simPacketDot').setAttribute('cx', svgX);
+        document.getElementById('simLogBox').textContent = expectedStep.log;
+        state.simStepIndex += 1;
+
+        if (state.simStepIndex >= currentInstr.steps.length) {
+          if (!state.simCompletedInstrs.includes(currentInstr.id)) {
+            state.simCompletedInstrs.push(currentInstr.id);
+            saveState();
+            addXP(25, `«${currentInstr.code}» командасы орындалды`);
+          } else {
+            playSound('success');
+          }
+        }
+        saveState();
+        renderSimulator();
+      } else {
+        resetStreak();
+        showToast('Қате бөлік! Жыпылықтап тұрған бөлікке назар аударыңыз.', 'error');
+      }
+    }
+
+    function resetGame1() {
+      playSound('click');
+      state.g1ChosenOrder = [];
+      state.g1Actions = { 0: '', 1: '', 2: '' };
+      state.g1PartASolved = false;
+      state.simInstrIndex = 0;
+      state.simStepIndex = 0;
+      state.simCompletedInstrs = [];
+      g1PoolShuffled = [...G1_PHASES].sort(() => Math.random() - 0.5);
+      saveState();
+      document.getElementById('g1PartAFeedback').classList.remove('show');
+      document.getElementById('simPacketDot').setAttribute('cx', 60);
+      renderGame1();
+      showToast('1-ойын қайта басталды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. GAME 2: Memory Hierarchy & CPU Block Diagram
+    // -----------------------------------------------------------------------
+    const G2_MEM_ITEMS = [
+      { id: 'reg', name: 'РЕГИСТР', desc: 'Процессордың ішіндегі ең кішкентай және ең жылдам жад' },
+      { id: 'cache', name: 'КЭШ ЖАДЫ', desc: 'Процессорға өте жақын орналасқан жылдам жад' },
+      { id: 'ram', name: 'НЕГІЗГІ ЖАД', desc: 'Процессордан алысырақ, көлемі үлкен, бірақ баяуырақ жад' }
+    ];
+
+    const G2_MEM_TIERS = [
+      { key: 'tier1', badge: 'ЕҢ ЖАҚЫН • ЕҢ ЖЫЛДАМ', cls: 'tier-fast', correct: 'reg', hint: 'Деректермен бірден жұмыс істейтін ішкі ұяшық' },
+      { key: 'tier2', badge: 'ЖАҚЫН • ӨТЕ ЖЫЛДАМ', cls: 'tier-mid', correct: 'cache', hint: 'Негізгі жадтан деректерді уақытша сақтап жеделдетеді' },
+      { key: 'tier3', badge: 'АЛЫС • БАЯУ', cls: 'tier-slow', correct: 'ram', hint: 'Негізгі бағдарламалар мен деректер қоры' }
+    ];
+
+    const G2_ARCH_ITEMS = [
+      { id: 'cu', label: 'Басқару құрылғысы' },
+      { id: 'alu', label: 'АЛҚ (Арифметикалық-логикалық құрылғы)' },
+      { id: 'regcache', label: 'Регистр / Кэш' },
+      { id: 'input', label: 'Кіріс құрылғылары' },
+      { id: 'mem', label: 'Жад' },
+      { id: 'output', label: 'Шығыс құрылғылары' }
+    ];
+
+    const G2_ARCH_CORRECT = {
+      input_dev: 'input',
+      main_mem: 'mem',
+      cu_unit: 'cu',
+      alu_unit: 'alu',
+      reg_cache: 'regcache',
+      output_dev: 'output'
+    };
+
+    function renderGame2() {
+      // Part A: Memory Bank
+      const memBank = document.getElementById('g2MemBank');
+      memBank.innerHTML = '';
+      const placedMems = Object.values(state.g2MemSlots).filter(Boolean);
+
+      G2_MEM_ITEMS.forEach(m => {
+        const isPlaced = placedMems.includes(m.id);
+        const isSel = state.g2SelectedMem === m.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `bank-card ${isSel ? 'selected' : ''}`;
+        btn.disabled = isPlaced || state.g2MemSolved;
+        btn.innerHTML = `<span>⚡ ${m.name}</span><span style="font-size:0.75rem; color:var(--text-muted);">${isPlaced ? 'Орналасты' : 'Таңдау'}</span>`;
+        btn.onclick = () => {
+          playSound('click');
+          state.g2SelectedMem = state.g2SelectedMem === m.id ? null : m.id;
+          saveState();
+          renderGame2();
+        };
+        memBank.appendChild(btn);
+      });
+
+      // Part A: Pyramid Tiers
+      const pyrEl = document.getElementById('g2MemPyramid');
+      pyrEl.innerHTML = '';
+      G2_MEM_TIERS.forEach(t => {
+        const assignedId = state.g2MemSlots[t.key];
+        const itemObj = G2_MEM_ITEMS.find(x => x.id === assignedId);
+        const div = document.createElement('div');
+        div.className = `pyramid-tier ${itemObj ? 'assigned' : ''}`;
+        div.onclick = () => {
+          if (state.g2MemSolved) return;
+          playSound('click');
+          if (!state.g2SelectedMem && state.g2MemSlots[t.key]) {
+            state.g2MemSlots[t.key] = null;
+            saveState();
+            renderGame2();
+            return;
+          }
+          if (!state.g2SelectedMem) {
+            showToast('Алдымен сол жақтан жад түрін таңдаңыз', 'info');
+            return;
+          }
+          state.g2MemSlots[t.key] = state.g2SelectedMem;
+          state.g2SelectedMem = null;
+          saveState();
+          renderGame2();
+        };
+        div.innerHTML = `
+          <div>
+            <span class="tier-badge ${t.cls}">${t.badge}</span>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:5px;">${t.hint}</div>
+          </div>
+          <div style="font-weight:800; font-size:0.95rem; color:${itemObj ? 'var(--neon-cyan)' : 'var(--text-dim)'};">
+            ${itemObj ? `✓ ${itemObj.name}` : '+ Жад түрін қою'}
+          </div>
+        `;
+        pyrEl.appendChild(div);
+      });
+
+      // Part B: Architecture Bank
+      const archBank = document.getElementById('g2ArchBank');
+      archBank.innerHTML = '';
+      const placedArch = Object.values(state.g2ArchSlots).filter(Boolean);
+
+      G2_ARCH_ITEMS.forEach(a => {
+        const isPlaced = placedArch.includes(a.id);
+        const isSel = state.g2SelectedArch === a.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `bank-card ${isSel ? 'selected' : ''}`;
+        btn.disabled = isPlaced || state.g2ArchSolved;
+        btn.innerHTML = `<span>🧩 ${a.label}</span>`;
+        btn.onclick = () => {
+          playSound('click');
+          state.g2SelectedArch = state.g2SelectedArch === a.id ? null : a.id;
+          saveState();
+          renderGame2();
+        };
+        archBank.appendChild(btn);
+      });
+
+      // Part B: Architecture Slots
+      document.querySelectorAll('[data-arch-slot]').forEach(slotEl => {
+        const key = slotEl.getAttribute('data-arch-slot');
+        const valId = state.g2ArchSlots[key];
+        const obj = G2_ARCH_ITEMS.find(x => x.id === valId);
+        const valDiv = slotEl.querySelector('.arch-slot-val');
+        if (obj) {
+          slotEl.classList.add('assigned');
+          valDiv.textContent = `✓ ${obj.label}`;
+        } else {
+          slotEl.classList.remove('assigned');
+          valDiv.textContent = '+ Блок қою';
+        }
+      });
+    }
+
+    function checkG2Memory() {
+      const fb = document.getElementById('g2MemFeedback');
+      fb.className = 'feedback-box show';
+
+      if (!state.g2MemSlots.tier1 || !state.g2MemSlots.tier2 || !state.g2MemSlots.tier3) {
+        playSound('error');
+        fb.classList.add('warn');
+        fb.textContent = '⚠️ Барлық 3 деңгейге жад түрін орналастырыңыз.';
+        return;
+      }
+
+      const ok = G2_MEM_TIERS.every(t => state.g2MemSlots[t.key] === t.correct);
+      if (ok) {
+        fb.classList.add('success');
+        fb.innerHTML = '✅ Дұрыс! Жылдамдық пен жақындық иерархиясы: <strong>РЕГИСТР (ең жақын / ең жылдам) → КЭШ (жақын / өте жылдам) → НЕГІЗГІ ЖАД (алыс / баяу)</strong>.';
+        if (!state.g2MemSolved) {
+          state.g2MemSolved = true;
+          saveState();
+          addXP(35, 'Жылдам жад иерархиясы дұрыс құрылды');
+          renderGame2();
+        } else {
+          playSound('success');
+        }
+      } else {
+        resetStreak();
+        fb.classList.add('error');
+        fb.innerHTML = '❌ Қате. Процессор ішіндегі ең жылдам жад — <strong>РЕГИСТР</strong>, одан кейін <strong>КЭШ</strong>, ал ең алысы — <strong>НЕГІЗГІ ЖАД</strong>. (Қайтару үшін ұяшықты басыңыз).';
+      }
+    }
+
+    function placeArchBlock(slotKey) {
+      if (state.g2ArchSolved) return;
+      playSound('click');
+
+      if (!state.g2SelectedArch && state.g2ArchSlots[slotKey]) {
+        state.g2ArchSlots[slotKey] = null;
+        saveState();
+        renderGame2();
+        return;
+      }
+
+      if (!state.g2SelectedArch) {
+        showToast('Алдымен сол жақтан құрылымдық блокты таңдаңыз', 'info');
+        return;
+      }
+
+      state.g2ArchSlots[slotKey] = state.g2SelectedArch;
+      state.g2SelectedArch = null;
+      saveState();
+      renderGame2();
+    }
+
+    function checkG2Arch() {
+      const fb = document.getElementById('g2ArchFeedback');
+      fb.className = 'feedback-box show';
+
+      const allFilled = Object.keys(G2_ARCH_CORRECT).every(k => Boolean(state.g2ArchSlots[k]));
+      if (!allFilled) {
+        playSound('error');
+        fb.classList.add('warn');
+        fb.textContent = '⚠️ Блок-сұлбадағы барлық 6 ұяшықты толтырыңыз.';
+        return;
+      }
+
+      const allOk = Object.keys(G2_ARCH_CORRECT).every(k => state.g2ArchSlots[k] === G2_ARCH_CORRECT[k]);
+      if (allOk) {
+        fb.classList.add('success');
+        fb.innerHTML = '✅ Тамаша! Процессор Басқару Мұнарасының сәулеті дұрыс жиналды: <strong>Басқару құрылғысы</strong>, <strong>АЛҚ</strong> және <strong>Регистр / Кэш</strong> өзара үйлесімді жұмыс істейді!';
+        if (!state.g2ArchSolved) {
+          state.g2ArchSolved = true;
+          saveState();
+          addXP(45, 'Процессор блок-сұлбасы дұрыс құрастырылды');
+          renderGame2();
+        } else {
+          playSound('success');
+        }
+      } else {
+        resetStreak();
+        fb.classList.add('error');
+        fb.innerHTML = '❌ Кейбір блоктар орнынан ауысқан. Кеңес: орталық процессор ішінде <strong>Басқару құрылғысы</strong>, <strong>АЛҚ</strong> және <strong>Регистр / Кэш</strong> орналасады. (Босату үшін ұяшықты басыңыз).';
+      }
+    }
+
+    function resetGame2() {
+      playSound('click');
+      state.g2SelectedMem = null;
+      state.g2MemSlots = { tier1: null, tier2: null, tier3: null };
+      state.g2MemSolved = false;
+      state.g2SelectedArch = null;
+      state.g2ArchSlots = {
+        input_dev: null,
+        main_mem: null,
+        cu_unit: null,
+        alu_unit: null,
+        reg_cache: null,
+        output_dev: null
+      };
+      state.g2ArchSolved = false;
+      saveState();
+      document.getElementById('g2MemFeedback').classList.remove('show');
+      document.getElementById('g2ArchFeedback').classList.remove('show');
+      renderGame2();
+      showToast('2-ойын қайта басталды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. GAME 3: ALU, Units & Quick Assessment (Жедел бағалау)
+    // -----------------------------------------------------------------------
+    const G3_QUESTIONS = [
+      {
+        id: 'q1',
+        tag: 'АЛҚ ОПЕРАЦИЯСЫ',
+        q: '«25 + 17 = 42» өрнегі процессорда қандай амал түріне жатады?',
+        options: ['Арифметикалық амал', 'Логикалық амал', 'Команданы декодтау'],
+        correct: 'Арифметикалық амал',
+        explain: 'Сандық қосу, азайту сияқты есептеулерді АЛҚ арифметикалық амал ретінде орындайды (25 + 17 = 42).'
+      },
+      {
+        id: 'q2',
+        tag: 'АЛҚ ОПЕРАЦИЯСЫ',
+        q: '«X > 10 → ИӘ» шартын тексеру және нәтижеге сай шешім қабылдау қай амалға жатады?',
+        options: ['Логикалық амал', 'Арифметикалық амал', 'Кэштеу'],
+        correct: 'Логикалық амал',
+        explain: 'Шарттарды салыстыру (X > 10 → ИӘ) — АЛҚ орындайтын логикалық амал.'
+      },
+      {
+        id: 'q3',
+        tag: 'БӨЛІКТЕР ҚЫЗМЕТІ',
+        q: 'Командаларды реттейтін, бағдарламаларды басқаратын және процессор бөліктерінің жұмысын үйлестіретін құрылғы:',
+        options: ['Басқару құрылғысы', 'АЛҚ', 'Кэш жады'],
+        correct: 'Басқару құрылғысы',
+        explain: 'Басқару құрылғысы командаларды дұрыс ретпен орындап, процессор бөліктерін үйлестіреді.'
+      },
+      {
+        id: 'q4',
+        tag: 'БӨЛІКТЕР ҚЫЗМЕТІ',
+        q: 'Процессордың негізгі бөліктері (АЛҚ, Басқару құрылғысы, Регистр, Кэш) өзара не арқылы байланысады?',
+        options: ['Шиналар', 'Шығыс құрылғылары', 'Пернетақта'],
+        correct: 'Шиналар',
+        explain: 'Шиналар процессордың ішкі бөліктері мен жад арасында деректер мен басқару сигналдарын тасымалдайды.'
+      },
+      {
+        id: 'q5',
+        tag: 'АҚАУДЫ ТАЛДАУ',
+        q: '«Компьютер неліктен команданы орындай алмайды?» — Егер процессор болмаса, команда берілгеннен кейін ең алдымен не жүрмейді?',
+        options: ['Өңдеу жүрмейді (команда талданбайды және орындалмайды)', 'Пернетақта істен шығады', 'Монитор тоқтан ажырайды'],
+        correct: 'Өңдеу жүрмейді (команда талданбайды және орындалмайды)',
+        explain: 'Тізбек: Команда беріледі → Өңдеу жүрмейді → Басқару жоқ → Нәтиже шықпайды.'
+      },
+      {
+        id: 'q6',
+        tag: 'ЖЕДЕЛ БАҒАЛАУ • 1-СҰРАҚ',
+        q: 'Жедел бағалау (1): Процессор қандай негізгі бөліктерден тұрады?',
+        options: [
+          'Басқару құрылғысы, АЛҚ, Регистр және Кэш жады',
+          'Монитор, пернетақта және принтер',
+          'Тек қатты диск және бейнекарта'
+        ],
+        correct: 'Басқару құрылғысы, АЛҚ, Регистр және Кэш жады',
+        explain: 'Процессордың негізгі бөліктері: Басқару құрылғысы, Арифметикалық-логикалық құрылғы (АЛҚ), Регистрлер және Кэш жады.'
+      },
+      {
+        id: 'q7',
+        tag: 'ЖЕДЕЛ БАҒАЛАУ • 2-СҰРАҚ',
+        q: 'Жедел бағалау (2): Процессорда мәлімет қалай өңделеді?',
+        options: [
+          '01 АЛУ → 02 ДЕКОДТАУ → 03 ОРЫНДАУ кезеңдері арқылы',
+          'Тек шығыс құрылғысына тікелей жіберіледі',
+          'Өңдеусіз бірден экранға шығарылады'
+        ],
+        correct: '01 АЛУ → 02 ДЕКОДТАУ → 03 ОРЫНДАУ кезеңдері арқылы',
+        explain: 'Команда жадыдан алынады (АЛУ), талданады (ДЕКОДТАУ) және орындалып нәтиже алынады (ОРЫНДАУ).'
+      },
+      {
+        id: 'q8',
+        tag: 'ЖЕДЕЛ БАҒАЛАУ • 3-СҰРАҚ',
+        q: 'Жедел бағалау (3): Процессор компьютер үшін неге маңызды?',
+        options: [
+          'Ол — компьютердің миы; онсыз есептеулер, басқару және нәтиже болмайды',
+          'Ол тек суреттерді сақтау үшін ғана керек',
+          'Ол тек интернетке қосылу кабелі ретінде жұмыс істейді'
+        ],
+        correct: 'Ол — компьютердің миы; онсыз есептеулер, басқару және нәтиже болмайды',
+        explain: 'Процессор жүйенің жылдам әрі дұрыс жұмыс істеуін қамтамасыз етеді; онсыз компьютер команданы орындай алмайды.'
+      },
+      {
+        id: 'q9',
+        tag: 'ЖЕДЕЛ БАҒАЛАУ • 4-СҰРАҚ',
+        q: 'Жедел бағалау (4): Процессор нақты не орындайды?',
+        options: [
+          'Бағдарлама командаларын оқиды, есептеулер жүргізеді және құрылғылар жұмысын үйлестіреді',
+          'Тек қағазға құжат басып шығарады',
+          'Тек компьютер корпусын салқындатады'
+        ],
+        correct: 'Бағдарлама командаларын оқиды, есептеулер жүргізеді және құрылғылар жұмысын үйлестіреді',
+        explain: 'Процессор бағдарлама нұсқауларын оқиды, есептеулерді орындайды, деректердің сақталуы мен тасымалын басқарады.'
+      },
+      {
+        id: 'q10',
+        tag: 'ЖЫЛДАМ ЖАД',
+        q: 'Процессорға өте жақын орналасқан және негізгі жадтан деректерді уақытша сақтап қол жеткізуді жеделдететін жад:',
+        options: ['Кэш жады', 'Сыртқы флеш-жад', 'Оптикалық диск'],
+        correct: 'Кэш жады',
+        explain: 'Кэш жады процессорға өте жақын орналасады және жиі қолданылатын деректерге қол жеткізуді жеделдетеді.'
+      }
+    ];
+
+    function renderGame3() {
+      const container = document.getElementById('g3QuizContainer');
+      container.innerHTML = '';
+
+      let score = 0;
+
+      G3_QUESTIONS.forEach((item, idx) => {
+        const picked = state.g3Answers[item.id];
+        const isCorrect = picked === item.correct;
+        if (isCorrect) score++;
+
+        const card = document.createElement('div');
+        card.className = 'quiz-card';
+
+        const optsHtml = item.options.map(opt => {
+          let cls = 'quiz-opt-btn';
+          if (picked) {
+            if (opt === item.correct) cls += ' correct';
+            else if (opt === picked) cls += ' wrong';
+            else cls += ' dimmed';
+          }
+          return `<button type="button" class="${cls}" onclick="answerG3('${item.id}', '${opt.replace(/'/g, "\\'")}')">${opt}</button>`;
+        }).join('');
+
+        const expHtml = picked
+          ? `<div class="quiz-explain">${isCorrect ? '✅ Дұрыс! ' : '💡 Түсіндірме: '}${item.explain}</div>`
+          : '';
+
+        card.innerHTML = `
+          <div class="quiz-q-meta">${idx + 1}. ${item.tag}</div>
+          <div class="quiz-q-text">${item.q}</div>
+          <div class="quiz-options">${optsHtml}</div>
+          ${expHtml}
+        `;
+        container.appendChild(card);
+      });
+
+      document.getElementById('g3ScoreText').textContent = `${score} / ${G3_QUESTIONS.length}`;
+    }
+
+    function answerG3(qId, option) {
+      const qObj = G3_QUESTIONS.find(x => x.id === qId);
+      if (!qObj) return;
+
+      const prev = state.g3Answers[qId];
+      state.g3Answers[qId] = option;
+      saveState();
+
+      if (option === qObj.correct) {
+        if (prev !== qObj.correct) {
+          addXP(15, 'Сұраққа дұрыс жауап берілді');
+        } else {
+          playSound('click');
+        }
+      } else {
+        resetStreak();
+      }
+      renderGame3();
+    }
+
+    function resetGame3() {
+      playSound('click');
+      state.g3Answers = {};
+      saveState();
+      renderGame3();
+      showToast('3-ойын сұрақтары жаңартылды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. MODULE 4: Role-Play Game & Practical Tasks
+    // -----------------------------------------------------------------------
+    const CLASS_COMMANDS = [
+      'КОМАНДА 1: 25 + 17 есепте және нәтижені 40-пен салыстыр (X > 40?)',
+      'КОМАНДА 2: 64 - 19 есепте және нәтиже 50-ден кіші ме тексер (X < 50?)',
+      'КОМАНДА 3: Жадыдан A = 12, B = 8 сандарын ал, көбейт және X > 90 шартын тексер',
+      'КОМАНДА 4: 36 + 24 есепте, Регистрге жаз және X == 60 шартын тексер'
+    ];
+
+    let timerSeconds = 180;
+    let timerInterval = null;
+
+    function updateTimerDisplay() {
+      const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+      const secs = String(timerSeconds % 60).padStart(2, '0');
+      document.getElementById('classTimerText').textContent = `${mins}:${secs}`;
+    }
+
+    function startClassTimer() {
+      playSound('click');
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) {
+          timerSeconds -= 1;
+          updateTimerDisplay();
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          playSound('levelup');
+          showToast('⏰ Уақыт аяқталды! Топтар нәтижесін талқылаймыз.', 'gold');
+        }
+      }, 1000);
+    }
+
+    function pauseClassTimer() {
+      playSound('click');
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function resetClassTimer() {
+      playSound('click');
+      pauseClassTimer();
+      timerSeconds = 180;
+      updateTimerDisplay();
+    }
+
+    function generateRandomCommand() {
+      playSound('click');
+      const idx = Math.floor(Math.random() * CLASS_COMMANDS.length);
+      document.getElementById('randomCmdText').textContent = CLASS_COMMANDS[idx];
+      showToast('Топтарға жаңа команда берілді!', 'info');
+    }
+
+    function toggleRoleChecklist() {
+      playSound('click');
+      const c1 = document.getElementById('chkRole1').checked;
+      const c2 = document.getElementById('chkRole2').checked;
+      const c3 = document.getElementById('chkRole3').checked;
+      state.m4RoleChecks = [c1, c2, c3];
+      saveState();
+
+      if (c1 && c2 && c3 && !state.m4RoleBonusGiven) {
+        state.m4RoleBonusGiven = true;
+        saveState();
+        addXP(30, '«Команданы орында» рөлдік ойыны аяқталды');
+      }
+    }
+
+    function checkM4Blanks() {
+      const b1 = document.getElementById('m4Blank1').value.trim().toLowerCase();
+      const b2 = document.getElementById('m4Blank2').value.trim().toLowerCase();
+      const b3 = document.getElementById('m4Blank3').value.trim().toLowerCase();
+      const b4 = document.getElementById('m4Blank4').value.trim().toLowerCase();
+
+      const fb = document.getElementById('m4BlanksFeedback');
+      fb.className = 'feedback-box show';
+
+      const ok1 = b1.includes('процессор');
+      const ok2 = b2.includes('алқ') || b2.includes('арифметикалық');
+      const ok3 = b3.includes('регистр');
+      const ok4 = b4.includes('шина');
+
+      const count = [ok1, ok2, ok3, ok4].filter(Boolean).length;
+      if (count === 4) {
+        fb.classList.add('success');
+        fb.innerHTML = '✅ Керемет! Барлық 4 термин дұрыс: <strong>Процессор</strong>, <strong>АЛҚ</strong>, <strong>Регистр</strong>, <strong>Шиналар</strong>.';
+        if (!state.m4BlanksSolved) {
+          state.m4BlanksSolved = true;
+          saveState();
+          addXP(30, 'Негізгі терминдер дұрыс толтырылды');
+        } else {
+          playSound('success');
+        }
+      } else {
+        resetStreak();
+        fb.classList.add('warn');
+        fb.innerHTML = `⚠️ Дұрыс жауап саны: <strong>${count} / 4</strong>. Көмек: 1) Процессор, 2) АЛҚ, 3) Регистр, 4) Шиналар.`;
+      }
+    }
+
+    function checkM4Chain() {
+      const s1 = document.getElementById('chainStep1').value;
+      const s2 = document.getElementById('chainStep2').value;
+      const s3 = document.getElementById('chainStep3').value;
+      const s4 = document.getElementById('chainStep4').value;
+
+      const fb = document.getElementById('m4ChainFeedback');
+      fb.className = 'feedback-box show';
+
+      if (!s1 || !s2 || !s3 || !s4) {
+        playSound('error');
+        fb.classList.add('warn');
+        fb.textContent = '⚠️ Тізбектің барлық 4 қадамын таңдаңыз.';
+        return;
+      }
+
+      const ok = s1 === 'cmd_given' && s2 === 'no_proc' && s3 === 'no_ctrl' && s4 === 'no_res';
+      if (ok) {
+        fb.classList.add('success');
+        fb.innerHTML = '✅ Дәл солай! <strong>Команда беріледі → Өңдеу жүрмейді → Басқару жоқ → Нәтиже шықпайды</strong>. Егер процессор болмаса, компьютер команданы орындай алмайды.';
+        if (!state.m4ChainSolved) {
+          state.m4ChainSolved = true;
+          saveState();
+          addXP(30, 'Себеп-салдар тізбегі дұрыс анықталды');
+        } else {
+          playSound('success');
+        }
+      } else {
+        resetStreak();
+        fb.classList.add('error');
+        fb.innerHTML = '❌ Реттілік сәйкес келмеді. Алдымен <strong>команда беріледі</strong>, бірақ <strong>өңдеу жүрмейді</strong>, <strong>басқару жоқ</strong> болғандықтан соңында <strong>нәтиже шықпайды</strong>.';
+      }
+    }
+
+    function renderModule4() {
+      document.getElementById('chkRole1').checked = Boolean(state.m4RoleChecks[0]);
+      document.getElementById('chkRole2').checked = Boolean(state.m4RoleChecks[1]);
+      document.getElementById('chkRole3').checked = Boolean(state.m4RoleChecks[2]);
+      updateTimerDisplay();
+    }
+
+    function resetModule4() {
+      playSound('click');
+      resetClassTimer();
+      state.m4RoleChecks = [false, false, false];
+      state.m4RoleBonusGiven = false;
+      state.m4BlanksSolved = false;
+      state.m4ChainSolved = false;
+      saveState();
+
+      document.getElementById('m4Blank1').value = '';
+      document.getElementById('m4Blank2').value = '';
+      document.getElementById('m4Blank3').value = '';
+      document.getElementById('m4Blank4').value = '';
+      document.getElementById('chainStep1').value = '';
+      document.getElementById('chainStep2').value = '';
+      document.getElementById('chainStep3').value = '';
+      document.getElementById('chainStep4').value = '';
+      document.getElementById('m4BlanksFeedback').classList.remove('show');
+      document.getElementById('m4ChainFeedback').classList.remove('show');
+      renderModule4();
+      showToast('Практикалық тапсырмалар тазартылды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. INIT
+    // -----------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      updateHUD();
+      updateSoundBtn();
+      switchTab(state.activeTab || 'game1');
+      renderGame1();
+      renderGame2();
+      renderGame3();
+      renderModule4();
+    });
+  </script>
+</body>
+</html>

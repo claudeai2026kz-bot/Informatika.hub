@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Желі Шебері — Компьютерлік желілер ойыны</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              indigo: '#4F46E5',
+              cyan: '#06B6D4',
+              emerald: '#10B981',
+              amber: '#F59E0B',
+              rose: '#F43F5E',
+            }
+          },
+          keyframes: {
+            pulseGlow: {
+              '0%, 100%': { boxShadow: '0 0 0 0 rgba(79, 70, 229, 0.35)' },
+              '50%': { boxShadow: '0 0 0 10px rgba(79, 70, 229, 0)' },
+            },
+            floatSlow: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-4px)' },
+            }
+          },
+          animation: {
+            pulseGlow: 'pulseGlow 2s infinite',
+            floatSlow: 'floatSlow 3s ease-in-out infinite',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom subtle animations and packet travel indicator */
+    .packet-dot {
+      transition: all 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+    }
+    /* Custom scrollbar for clean tables/lists on mobile */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-slate-900 font-sans antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Toast / Message Banner (replaces alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Main App Wrapper -->
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Header & Gamification HUD -->
+    <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 text-white shadow-lg">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+
+          <!-- Title & Brand -->
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-500 via-cyan-400 to-emerald-400 flex items-center justify-center shadow-md shadow-indigo-500/30 shrink-0">
+                <!-- Inline SVG Network Icon -->
+                <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <circle cx="12" cy="5" r="2.5" />
+                  <circle cx="5" cy="18" r="2.5" />
+                  <circle cx="19" cy="18" r="2.5" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 7.2L6.5 15.5M13.5 7.2l4 8.3M7.5 18h9" />
+                </svg>
+              </div>
+              <div>
+                <h1 class="text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-200 to-indigo-200 bg-clip-text text-transparent">
+                  Желі Шебері — Компьютерлік желілер ойыны
+                </h1>
+                <p class="text-xs text-slate-400 hidden sm:block">
+                  LAN / WAN, түйіндер, коммутатор, маршрутизатор және пакет қозғалысы
+                </p>
+              </div>
+            </div>
+
+            <!-- Mobile Sound & Reset Controls -->
+            <div class="flex lg:hidden items-center gap-2">
+              <button id="soundToggleMobile" type="button" onclick="toggleSound()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Дыбыс эффектілері">
+                <span id="soundIconMobile">🔊</span>
+              </button>
+              <button id="resetProgressMobile" type="button" onclick="resetAllProgress()" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-semibold transition">
+                Қайта бастау
+              </button>
+            </div>
+          </div>
+
+          <!-- XP, Level Badge, Streak & Actions -->
+          <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2 sm:gap-3">
+            <!-- Level Badge + XP Bar -->
+            <div class="flex items-center gap-2.5 bg-slate-900/90 border border-slate-800 rounded-2xl px-3 py-1.5 flex-1 sm:flex-initial min-w-[210px]">
+              <span id="levelBadgeIcon" class="text-xl" aria-hidden="true">🌱</span>
+              <div class="flex-1">
+                <div class="flex items-center justify-between text-xs gap-2">
+                  <span id="levelTitle" class="font-bold text-cyan-300">Жаңадан бастаушы</span>
+                  <span id="xpCounter" class="font-extrabold text-amber-300">0 XP</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-1">
+                  <div id="xpProgressBar" class="h-full bg-gradient-to-r from-cyan-400 via-indigo-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Streak / Combo Counter -->
+            <div class="flex items-center gap-1.5 bg-amber-500/15 border border-amber-400/30 text-amber-200 rounded-2xl px-3 py-2 text-xs sm:text-sm font-bold">
+              <span>🔥</span>
+              <span>Серия:</span>
+              <span id="streakCounter" class="text-amber-300 font-extrabold">0</span>
+            </div>
+
+            <!-- Desktop Sound & Reset Buttons -->
+            <div class="hidden lg:flex items-center gap-2">
+              <button id="soundToggleDesktop" type="button" onclick="toggleSound()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition cursor-pointer">
+                <span id="soundIconDesktop">🔊</span>
+                <span id="soundLabelDesktop">Дыбыс: Қосулы</span>
+              </button>
+              <button id="resetProgressDesktop" type="button" onclick="resetAllProgress()" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-semibold transition cursor-pointer">
+                Нәтижені тазалау
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Navigation Tabs (3 Games + 1 Practical Module) -->
+        <nav aria-label="Негізгі бөлімдер" class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center gap-2 overflow-x-auto pb-1">
+          <button data-tab="game1" onclick="switchTab('game1')" class="nav-tab shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-indigo-600 text-white shadow-md shadow-indigo-600/30">
+            <span>📦</span>
+            <span>1. Пакет жолы</span>
+          </button>
+          <button data-tab="game2" onclick="switchTab('game2')" class="nav-tab shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-800/80 hover:bg-slate-800 text-slate-300">
+            <span>🏫</span>
+            <span>2. Үй және Мектеп желісін құрастыр</span>
+          </button>
+          <button data-tab="game3" onclick="switchTab('game3')" class="nav-tab shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-800/80 hover:bg-slate-800 text-slate-300">
+            <span>⚡</span>
+            <span>3. Қызметімен тап</span>
+          </button>
+          <button data-tab="module4" onclick="switchTab('module4')" class="nav-tab shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-800/80 hover:bg-slate-800 text-slate-300">
+            <span>📝</span>
+            <span>4. Практикалық тапсырмалар</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+      <!-- ===================================================================== -->
+      <!-- GAME 1: Пакет жолы (Packet Path & Roles)                             -->
+      <!-- ===================================================================== -->
+      <section id="section-game1" class="tab-section space-y-6">
+        <div class="glass-card rounded-3xl p-5 sm:p-7 shadow-2xl border border-white/60">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold mb-2">
+                <span>🎮 Ойын №1 • Пакет бағыты мен рөлдер</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Пакет жолы</h2>
+              <p class="text-sm text-slate-600 mt-1">
+                Дерек пакетінің реттік қозғалысын құрастырыңыз және сценарийлердегі рөлдерді дұрыс сәйкестендіріңіз. Пакеттің анимациялық жүрісін бақылаңыз!
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="resetGame1()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
+                🔄 Қайта бастау
+              </button>
+            </div>
+          </div>
+
+          <!-- Part 1A: Order the Packet Path -->
+          <div class="mt-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+              <h3 class="text-base sm:text-lg font-bold text-slate-800">
+                1-бөлім: Дерек пакетінің толық жолын ретімен құрастыр
+              </h3>
+              <span class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full">
+                Төмендегі қадамдарды басып ретпен орналастырыңыз
+              </span>
+            </div>
+
+            <!-- Available Steps Pool -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 mb-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Қолжетімді қадамдар (басып таңдаңыз):</div>
+              <div id="g1Pool" class="flex flex-wrap gap-2.5"></div>
+            </div>
+
+            <!-- Selected Path Slots + Animated Packet Track -->
+            <div class="bg-gradient-to-r from-indigo-50 via-cyan-50 to-emerald-50 border border-indigo-200/80 rounded-2xl p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-900">Сіздің пакет маршрутыңыз:</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="undoG1Step()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-300 transition cursor-pointer">
+                    ↩ Соңғысын алу
+                  </button>
+                  <button type="button" onclick="checkG1Path()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow transition cursor-pointer">
+                    ✅ Жолды тексеру
+                  </button>
+                </div>
+              </div>
+
+              <!-- Path Nodes Container -->
+              <div id="g1SelectedPath" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 min-h-[110px]"></div>
+
+              <!-- Animated Packet Visualizer -->
+              <div class="mt-5 pt-4 border-t border-indigo-200/70">
+                <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-2">
+                  <span>📡 Пакеттің анимациялық қозғалысы (СҰРАНЫС → ЖАУАП):</span>
+                  <span id="g1AnimStatus" class="text-indigo-700">Маршрутты тексерген соң іске қосылады</span>
+                </div>
+                <div class="relative h-12 bg-slate-900 rounded-2xl px-4 flex items-center justify-between overflow-hidden border border-slate-800">
+                  <div class="absolute inset-x-6 top-1/2 -translate-y-1/2 h-1 bg-slate-700 rounded-full"></div>
+                  <div id="g1PacketIndicator" class="relative z-10 w-8 h-8 rounded-full bg-gradient-to-tr from-cyan-400 to-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-center shadow-lg shadow-cyan-400/50 packet-dot" style="transform: translateX(0px);">
+                    📦
+                  </div>
+                  <span id="g1PacketLabel" class="relative z-10 text-xs font-semibold text-cyan-200 truncate max-w-[70%]">Күту режимі</span>
+                </div>
+              </div>
+
+              <!-- Feedback Box for Part 1A -->
+              <div id="g1PathFeedback" class="hidden mt-4 p-4 rounded-2xl text-sm font-medium border"></div>
+            </div>
+          </div>
+
+          <!-- Part 1B: Scenario Role Matching -->
+          <div class="mt-8 pt-6 border-t border-slate-200">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-slate-800">
+                  2-бөлім: Сценарий бойынша рөлді сәйкестендір (Мектеп LAN vs. Ғаламдық WAN/Интернет)
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-600">
+                  Әр жағдайда дерек пакетінің қозғалысына қай рөл жауап беретінін таңдаңыз.
+                </p>
+              </div>
+              <span id="g1ScenarioScore" class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 self-start sm:self-auto">
+                Сценарий: 0 / 4
+              </span>
+            </div>
+
+            <div id="g1ScenariosContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- GAME 2: Үй және Мектеп желісін құрастыр (Build Home/School Network)   -->
+      <!-- ===================================================================== -->
+      <section id="section-game2" class="tab-section hidden space-y-6">
+        <div class="glass-card rounded-3xl p-5 sm:p-7 shadow-2xl border border-white/60">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-100 text-cyan-900 text-xs font-bold mb-2">
+                <span>🎮 Ойын №2 • Желі топологиясы және LAN / WAN</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Үй және Мектеп желісін құрастыр</h2>
+              <p class="text-sm text-slate-600 mt-1">
+                Қажетті құрылғыларды тиісті орындарға қойып, байланыстырыңыз және <strong>LAN</strong> (жергілікті желі) мен <strong>WAN</strong> (ғаламдық желі) айырмашылығын ажыратыңыз.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="resetGame2()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
+                🔄 Қайта құрастыру
+              </button>
+            </div>
+          </div>
+
+          <!-- Part 2A: Network Builder Slots -->
+          <div class="mt-6">
+            <h3 class="text-base sm:text-lg font-bold text-slate-800 mb-2">
+              1-бөлім: Үй/Мектеп желісінің құрылғыларын орналастыр
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-600 mb-4">
+              Төмендегі құрылғыларды таңдап, оң жақтағы желі схемасының сәйкес ұяшығына қойыңыз.
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <!-- Device Palette -->
+              <div class="lg:col-span-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+                  Құрылғылар қоры (басып таңдаңыз):
+                </div>
+                <div id="g2DevicePool" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5"></div>
+                <div id="g2SelectedHint" class="mt-3 text-xs font-semibold text-indigo-700 bg-indigo-50 p-2.5 rounded-xl border border-indigo-200">
+                  Құрылғыны таңдаңыз, содан кейін схемадағы ұяшықты басыңыз.
+                </div>
+              </div>
+
+              <!-- Network Topology Canvas / Slots -->
+              <div class="lg:col-span-8 bg-gradient-to-b from-slate-900 to-slate-800 text-white rounded-2xl p-4 sm:p-6 border border-slate-700 shadow-inner">
+                <div class="flex items-center justify-between mb-4">
+                  <span class="text-xs sm:text-sm font-bold text-cyan-300">🌐 Мектеп / Үй желісінің сұлбасы</span>
+                  <button type="button" onclick="checkG2Network()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs sm:text-sm shadow transition cursor-pointer">
+                    ✅ Желіні тексеру
+                  </button>
+                </div>
+
+                <!-- 4 Structured Network Layers -->
+                <div class="space-y-4">
+                  <!-- Layer 1: ISP / Modem -->
+                  <div class="bg-slate-950/60 border border-cyan-500/30 rounded-2xl p-3.5">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-2">
+                      1. Провайдерге қосылу көпірі (WAN шекарасы)
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button type="button" data-slot="isp_bridge" onclick="assignDeviceToSlot('isp_bridge')" class="g2-slot p-3 rounded-xl border-2 border-dashed border-slate-600 hover:border-cyan-400 bg-slate-900/80 text-left transition cursor-pointer min-h-[68px]">
+                        <div class="text-[11px] text-slate-400">Ұяшық А: Провайдер көпірі</div>
+                        <div class="g2-slot-value text-sm font-bold text-white mt-0.5">+ Құрылғы таңдау</div>
+                      </button>
+                      <div class="p-3 rounded-xl bg-slate-900/40 border border-slate-800 text-xs text-slate-300 flex items-center">
+                        Интернет провайдерінің желісімен байланыстырып, сигналды қабылдайды.
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Layer 2: Router & Switch -->
+                  <div class="bg-slate-950/60 border border-indigo-500/30 rounded-2xl p-3.5">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-300 mb-2">
+                      2. Бағыттау және жергілікті байланыс орталығы
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button type="button" data-slot="router_wifi" onclick="assignDeviceToSlot('router_wifi')" class="g2-slot p-3 rounded-xl border-2 border-dashed border-slate-600 hover:border-indigo-400 bg-slate-900/80 text-left transition cursor-pointer min-h-[68px]">
+                        <div class="text-[11px] text-slate-400">Ұяшық Ә: Интернет тарату / бағыттау</div>
+                        <div class="g2-slot-value text-sm font-bold text-white mt-0.5">+ Құрылғы таңдау</div>
+                      </button>
+                      <button type="button" data-slot="lan_switch" onclick="assignDeviceToSlot('lan_switch')" class="g2-slot p-3 rounded-xl border-2 border-dashed border-slate-600 hover:border-indigo-400 bg-slate-900/80 text-left transition cursor-pointer min-h-[68px]">
+                        <div class="text-[11px] text-slate-400">Ұяшық Б: Мектеп/үй LAN орталық реттеушісі</div>
+                        <div class="g2-slot-value text-sm font-bold text-white mt-0.5">+ Құрылғы таңдау</div>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Layer 3: End Nodes (Wired & Wireless) -->
+                  <div class="bg-slate-950/60 border border-emerald-500/30 rounded-2xl p-3.5">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-2">
+                      3. Желі түйіндері (Сымды және сымсыз құрылғылар)
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button type="button" data-slot="wired_node" onclick="assignDeviceToSlot('wired_node')" class="g2-slot p-3 rounded-xl border-2 border-dashed border-slate-600 hover:border-emerald-400 bg-slate-900/80 text-left transition cursor-pointer min-h-[68px]">
+                        <div class="text-[11px] text-slate-400">Ұяшық В: Сымды түйін (LAN)</div>
+                        <div class="g2-slot-value text-sm font-bold text-white mt-0.5">+ Құрылғы таңдау</div>
+                      </button>
+                      <button type="button" data-slot="wireless_node" onclick="assignDeviceToSlot('wireless_node')" class="g2-slot p-3 rounded-xl border-2 border-dashed border-slate-600 hover:border-emerald-400 bg-slate-900/80 text-left transition cursor-pointer min-h-[68px]">
+                        <div class="text-[11px] text-slate-400">Ұяшық Г: Сымсыз құрылғы (Wi-Fi)</div>
+                        <div class="g2-slot-value text-sm font-bold text-white mt-0.5">+ Құрылғы таңдау</div>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="g2NetworkFeedback" class="hidden mt-4 p-4 rounded-2xl text-sm font-medium border"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Part 2B: LAN vs WAN Classifier -->
+          <div class="mt-8 pt-6 border-t border-slate-200">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-slate-800">
+                  2-бөлім: LAN (Жергілікті желі) әлде WAN (Ғаламдық желі)?
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-600">
+                  Әр сипаттаманың қай желі түріне жататынын анықтаңыз.
+                </p>
+              </div>
+              <span id="g2LanWanScore" class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-cyan-100 text-cyan-900 self-start sm:self-auto">
+                Анықталды: 0 / 6
+              </span>
+            </div>
+
+            <div id="g2LanWanContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- GAME 3: Қызметімен тап (Device Role Match & Speed Check)             -->
+      <!-- ===================================================================== -->
+      <section id="section-game3" class="tab-section hidden space-y-6">
+        <div class="glass-card rounded-3xl p-5 sm:p-7 shadow-2xl border border-white/60">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold mb-2">
+                <span>🎮 Ойын №3 • Жылдам тексеру және қызметтерді сәйкестендіру</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Қызметімен тап</h2>
+              <p class="text-sm text-slate-600 mt-1">
+                Коммутатор, маршрутизатор, модем/оптикалық терминал, желі кабелі және желі түйіндерінің нақты қызметін дәл табыңыз!
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm font-bold text-amber-900">
+                Ұпай: <span id="g3Score">0</span> / <span id="g3Total">8</span>
+              </div>
+              <button type="button" onclick="resetGame3()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
+                🔄 Жаңа раунд
+              </button>
+            </div>
+          </div>
+
+          <div id="g3QuizContainer" class="mt-6 space-y-4"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- MODULE 4: Практикалық тапсырмалар (Interactive Tasks & Self-Check)    -->
+      <!-- ===================================================================== -->
+      <section id="section-module4" class="tab-section hidden space-y-6">
+        <div class="glass-card rounded-3xl p-5 sm:p-7 shadow-2xl border border-white/60">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-bold mb-2">
+                <span>📝 4-модуль • Талдау, терминдер және өзін-өзі тексеру</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Практикалық тапсырмалар</h2>
+              <p class="text-sm text-slate-600 mt-1">
+                Нақты желілік жағдайларды талдаңыз, негізгі терминдерді толтырыңыз және жауабыңызды эталондық жауаппен салыстырып өзіңізді бағалаңыз.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="resetModule4()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
+                🔄 Тапсырмаларды тазалау
+              </button>
+            </div>
+          </div>
+
+          <!-- Task 4.1: Scenario Diagnosis (Switch LAN vs Router/ISP/Server WAN) -->
+          <div class="mt-6 bg-slate-50 border border-slate-200 rounded-2xl p-5">
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-2">
+              Тапсырма 4.1: Мектеп кабинетіндегі жағдайды диагностикалау
+            </h3>
+            <p class="text-sm text-slate-700 leading-relaxed mb-4">
+              <strong>Жағдай:</strong> Мектеп информатика кабинетіндегі компьютер жергілікті желі арқылы <strong>принтерге</strong> құжатты жылдам жібере алады, бірақ сырттағы <strong>веб-сайтты (серверді)</strong> аша алмай отыр. Неліктен бұлай болуы мүмкін және қай құрылғылардың рөлі ерекше?
+            </p>
+            <textarea id="m4DiagInput" rows="3" placeholder="Өз талдауыңызды жазыңыз (мысалы: коммутатор, LAN, маршрутизатор/роутер, модем/провайдер, сервер туралы)..." class="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"></textarea>
+            <div class="mt-3 flex flex-wrap items-center gap-2.5">
+              <button type="button" onclick="revealModelAnswer('m4DiagModel', 25, 'm4DiagAwarded')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer">
+                💡 Үлгі жауапты ашу және өзін-өзі тексеру (+25 XP)
+              </button>
+              <span id="m4DiagAwarded" class="text-xs font-bold text-emerald-700"></span>
+            </div>
+            <div id="m4DiagModel" class="hidden mt-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950 leading-relaxed">
+              <strong>Үлгі жауап:</strong> Жергілікті желіде (<strong>LAN</strong>) <strong>коммутатор</strong> компьютер мен принтер арасында деректерді тікелей және жылдам жеткізіп тұр. Ал сыртқы веб-сайтқа (<strong>WAN / Интернет</strong> арқылы <strong>серверге</strong>) шығу үшін пакеттің бағытын таңдайтын <strong>маршрутизатор (роутер)</strong> және провайдер желісіне қосатын <strong>модем / оптикалық терминал</strong> қажет. Егер сыртқы байланыс немесе провайдер арнасы үзілсе, жергілікті басып шығару жұмыс істей береді, бірақ сайт ашылмайды.
+            </div>
+          </div>
+
+          <!-- Task 4.2: Fill in Key Terms -->
+          <div class="mt-6 bg-slate-50 border border-slate-200 rounded-2xl p-5">
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-2">
+              Тапсырма 4.2: Негізгі ұғымдарды толықтыр
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-600 mb-4">
+              Сөйлемдегі бос орындарға презентациядағы негізгі терминдерді жазып, тексеріңіз.
+            </p>
+
+            <div class="space-y-3 text-sm text-slate-800">
+              <div class="flex flex-col sm:flex-row sm:items-center gap-2 bg-white p-3 rounded-xl border border-slate-200">
+                <span class="font-semibold">1. Желіде ақпаратты жіберетін және қабылдайтын құрылғылар (компьютер, сервер, принтер, телефон) —</span>
+                <input id="m4Fill1" type="text" placeholder="термин..." class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none sm:w-52" />
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center gap-2 bg-white p-3 rounded-xl border border-slate-200">
+                <span class="font-semibold">2. Желілер арасында пакет бағытын таңдап, ең тиімді жолды табатын құрылғы —</span>
+                <input id="m4Fill2" type="text" placeholder="термин..." class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none sm:w-52" />
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center gap-2 bg-white p-3 rounded-xl border border-slate-200">
+                <span class="font-semibold">3. Қалалар, елдер, құрлықтар арасын қамтитын ғаламдық желі түрі —</span>
+                <input id="m4Fill3" type="text" placeholder="LAN немесе WAN..." class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none sm:w-44" />
+              </div>
+            </div>
+
+            <div class="mt-3 flex flex-wrap items-center gap-2.5">
+              <button type="button" onclick="checkModule4Fill()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer">
+                ✅ Терминдерді тексеру
+              </button>
+            </div>
+            <div id="m4FillFeedback" class="hidden mt-3 p-4 rounded-xl text-sm font-medium border"></div>
+          </div>
+
+          <!-- Task 4.3: Structured Open-Ended Question (Request -> Response) -->
+          <div class="mt-6 bg-slate-50 border border-slate-200 rounded-2xl p-5">
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-2">
+              Тапсырма 4.3: «Сұраныс → Жауап» циклын сипаттау
+            </h3>
+            <p class="text-sm text-slate-700 leading-relaxed mb-3">
+              Телефон немесе компьютерден интернеттегі серверге сұраныс жіберілгенде және жауап кері қайтқанда <strong>құрылғы</strong>, <strong>маршрутизатор</strong>, <strong>интернет</strong> және <strong>сервер</strong> қандай қызмет атқарады? Қысқаша 3–4 сөйлеммен жазыңыз.
+            </p>
+            <textarea id="m4OpenInput" rows="3" placeholder="Сұраныс пен жауап қозғалысын сипаттаңыз..." class="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"></textarea>
+            <div class="mt-3 flex flex-wrap items-center gap-2.5">
+              <button type="button" onclick="revealModelAnswer('m4OpenModel', 25, 'm4OpenAwarded')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer">
+                💡 Үлгі жауапты ашу және өзін-өзі тексеру (+25 XP)
+              </button>
+              <span id="m4OpenAwarded" class="text-xs font-bold text-emerald-700"></span>
+            </div>
+            <div id="m4OpenModel" class="hidden mt-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950 leading-relaxed">
+              <strong>Үлгі жауап:</strong> Алдымен <strong>құрылғы</strong> (компьютер немесе телефон) деректі пакет түрінде сұраныс жасайды. <strong>Маршрутизатор</strong> пакетке келесі желі бағытын таңдайды, ол <strong>интернет</strong> (WAN) арқылы тасымалданады. <strong>Сервер</strong> сұранысты қабылдап, жауап дайындайды және ол кері бағытпен құрылғыға қайтады.
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950/80 border-t border-slate-800 text-slate-400 text-xs py-4 px-4 text-center">
+      Желі Шебері • «Компьютерлік желілер — визуализация» материалы негізінде жасалған интерактивті оқу ойыны
+    </footer>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATION LOGIC (State, Sound Effects, Games 1-3, Module 4)          -->
+  <!-- ======================================================================= -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. GLOBAL STATE & PERSISTENCE
+    // -----------------------------------------------------------------------
+    const STORAGE_KEY = 'zheli_sheberi_state_v1';
+
+    const defaultState = {
+      xp: 0,
+      streak: 0,
+      soundEnabled: true,
+      activeTab: 'game1',
+      // Game 1 state
+      g1SelectedSteps: [],
+      g1PathSolved: false,
+      g1ScenarioAnswers: {},
+      // Game 2 state
+      g2SelectedDeviceId: null,
+      g2Slots: {
+        isp_bridge: null,
+        router_wifi: null,
+        lan_switch: null,
+        wired_node: null,
+        wireless_node: null
+      },
+      g2NetworkSolved: false,
+      g2LanWanAnswers: {},
+      // Game 3 state
+      g3Answers: {},
+      // Module 4 state
+      m4DiagAwarded: false,
+      m4OpenAwarded: false,
+      m4FillSolved: false
+    };
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(defaultState));
+        const parsed = JSON.parse(raw);
+        return {
+          ...JSON.parse(JSON.stringify(defaultState)),
+          ...parsed,
+          g2Slots: {
+            ...defaultState.g2Slots,
+            ...(parsed.g2Slots || {})
+          }
+        };
+      } catch (err) {
+        console.warn('Күйді оқу кезінде қате:', err);
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.warn('Күйді сақтау кезінде қате:', err);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. WEB AUDIO API SOUND EFFECTS (Gentle clicks & chimes)
+    // -----------------------------------------------------------------------
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!appState.soundEnabled) return null;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playTone(type = 'click') {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(660, now + 0.06);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === 'success') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.setValueAtTime(659.25, now + 0.09); // E5
+          osc.frequency.setValueAtTime(783.99, now + 0.18); // G5
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (type === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.linearRampToValueAtTime(175, now + 0.18);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        }
+      } catch (e) {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    function toggleSound() {
+      appState.soundEnabled = !appState.soundEnabled;
+      saveState();
+      updateSoundUI();
+      if (appState.soundEnabled) {
+        playTone('click');
+        showToast('Дыбыс эффектілері қосылды', 'info');
+      } else {
+        showToast('Дыбыс эффектілері өшірілді', 'info');
+      }
+    }
+
+    function updateSoundUI() {
+      const icon = appState.soundEnabled ? '🔊' : '🔇';
+      const label = appState.soundEnabled ? 'Дыбыс: Қосулы' : 'Дыбыс: Өшірулі';
+      document.getElementById('soundIconMobile').textContent = icon;
+      document.getElementById('soundIconDesktop').textContent = icon;
+      document.getElementById('soundLabelDesktop').textContent = label;
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. TOAST NOTIFICATIONS & XP / LEVEL SYSTEM
+    // -----------------------------------------------------------------------
+    function showToast(message, variant = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-950/95 border-emerald-400 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-400 text-rose-100',
+        info: 'bg-slate-900/95 border-cyan-400 text-cyan-100'
+      };
+      toast.className = `pointer-events-auto border rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold shadow-xl transition-all duration-300 ${styles[variant] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function awardXP(points, reason = '') {
+      if (points > 0) {
+        appState.xp += points;
+        appState.streak += 1;
+        playTone('success');
+        if (reason) {
+          showToast(`+${points} XP! ${reason}`, 'success');
+        }
+      } else {
+        appState.streak = 0;
+        playTone('error');
+      }
+      saveState();
+      updateHUD();
+    }
+
+    function getLevelInfo(xp) {
+      // Levels:
+      // 0 - 119 XP: Жаңадан бастаушы
+      // 120 - 259 XP: Желі маманы
+      // 260+ XP: Пакет сәулетшісі
+      if (xp >= 260) {
+        return {
+          title: 'Пакет сәулетшісі',
+          icon: '🏆',
+          percent: 100
+        };
+      }
+      if (xp >= 120) {
+        const percent = Math.min(100, Math.round(((xp - 120) / 140) * 100));
+        return {
+          title: 'Желі маманы',
+          icon: '🛡️',
+          percent
+        };
+      }
+      const percent = Math.min(100, Math.round((xp / 120) * 100));
+      return {
+        title: 'Жаңадан бастаушы',
+        icon: '🌱',
+        percent
+      };
+    }
+
+    function updateHUD() {
+      const level = getLevelInfo(appState.xp);
+      document.getElementById('levelTitle').textContent = level.title;
+      document.getElementById('levelBadgeIcon').textContent = level.icon;
+      document.getElementById('xpCounter').textContent = `${appState.xp} XP`;
+      document.getElementById('xpProgressBar').style.width = `${level.percent}%`;
+      document.getElementById('streakCounter').textContent = appState.streak;
+    }
+
+    function resetAllProgress() {
+      playTone('click');
+      localStorage.removeItem(STORAGE_KEY);
+      appState = JSON.parse(JSON.stringify(defaultState));
+      saveState();
+      updateHUD();
+      updateSoundUI();
+      switchTab(appState.activeTab);
+      renderGame1();
+      renderGame2();
+      renderGame3();
+      renderModule4();
+      showToast('Барлық прогресс пен XP тазартылды. Қайта бастаймыз!', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. NAVIGATION TABS
+    // -----------------------------------------------------------------------
+    function switchTab(tabId) {
+      playTone('click');
+      appState.activeTab = tabId;
+      saveState();
+
+      document.querySelectorAll('.tab-section').forEach(sec => {
+        sec.classList.add('hidden');
+      });
+      const activeSection = document.getElementById(`section-${tabId}`);
+      if (activeSection) {
+        activeSection.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-tab') === tabId;
+        if (isCurrent) {
+          btn.className = 'nav-tab shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-indigo-600 text-white shadow-md shadow-indigo-600/30';
+        } else {
+          btn.className = 'nav-tab shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-800/80 hover:bg-slate-800 text-slate-300';
+        }
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. GAME 1: Пакет жолы (Packet Path & Roles)
+    // -----------------------------------------------------------------------
+    const G1_STEPS = [
+      { id: 'source', label: 'Дереккөз / Құрылғы', desc: 'Компьютер немесе телефон сұраныс жасайды (пакет түзіледі).' },
+      { id: 'switch', label: 'Коммутатор', desc: 'Жергілікті желідегі (LAN) құрылғыларды байланыстырып, деректі береді.' },
+      { id: 'router', label: 'Маршрутизатор', desc: 'Желілер арасында пакетке ең тиімді бағытты таңдайды.' },
+      { id: 'internet', label: 'Интернет (WAN)', desc: 'Пакет ғаламдық желілер арқылы тасымалданады.' },
+      { id: 'server', label: 'Сервер', desc: 'Сұранысты қабылдап, жауап дайындайды.' },
+      { id: 'reply', label: 'Жауап кері қайтады', desc: 'Дайындалған жауап кері бағытпен құрылғыға қайтады.' }
+    ];
+
+    const G1_SCENARIOS = [
+      {
+        id: 'sc1',
+        title: 'Мектеп кабинетіндегі ішкі алмасу',
+        situation: 'Оқушы компьютерінен мектептің жергілікті желісіндегі (LAN) орталық құрылғы арқылы дерек жеткізілуде.',
+        options: ['Коммутатор', 'Сервер', 'Интернет (WAN)'],
+        correct: 'Коммутатор',
+        explanation: 'Мектептің жергілікті желісіндегі (LAN) негізгі орталық құрылғы — коммутатор, ол құрылғыларды байланыстырып, деректерді жеткізеді.'
+      },
+      {
+        id: 'sc2',
+        title: 'Басқа қаладағы веб-ресурсқа сұраныс',
+        situation: 'Пайдаланушы браузерден сайт ашқанда пакет қалалар мен елдер арасындағы желі арқылы өтеді.',
+        options: ['Коммутатор', 'Интернет (WAN)', 'Принтер'],
+        correct: 'Интернет (WAN)',
+        explanation: 'Үлкен қашықтықтарды, қалалар мен елдерді қамтитын ғаламдық желі — WAN (ең кең мысалы — Интернет).'
+      },
+      {
+        id: 'sc3',
+        title: 'Ең тиімді бағытты таңдау',
+        situation: 'Дерек пакеті жергілікті желі мен сыртқы желі арасында қозғалғанда, келесі бағытты кім анықтайды?',
+        options: ['Маршрутизатор', 'Желі кабелі', 'Телефон'],
+        correct: 'Маршрутизатор',
+        explanation: 'Маршрутизатор желілер арасында пакет бағытын таңдап, берілген бағытқа апаратын ең тиімді жолды табады.'
+      },
+      {
+        id: 'sc4',
+        title: 'Сұранысты қабылдау және жауап беру',
+        situation: 'Пакет межелі нүктеге жеткенде сұранысты өңдеп, жауапты кері қайтаратын түйін қалай аталады?',
+        options: ['Сервер', 'Модем', 'Желі кабелі'],
+        correct: 'Сервер',
+        explanation: 'Сервер — желі түйіні; ол сұранысты қабылдап, жауап қайтарады.'
+      }
+    ];
+
+    let g1ShuffledPool = [];
+
+    function initGame1Pool() {
+      g1ShuffledPool = [...G1_STEPS].sort(() => Math.random() - 0.5);
+    }
+
+    function renderGame1() {
+      if (g1ShuffledPool.length === 0) initGame1Pool();
+
+      const poolEl = document.getElementById('g1Pool');
+      const selectedEl = document.getElementById('g1SelectedPath');
+      poolEl.innerHTML = '';
+      selectedEl.innerHTML = '';
+
+      g1ShuffledPool.forEach(step => {
+        const alreadyPicked = appState.g1SelectedSteps.includes(step.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = alreadyPicked || appState.g1PathSolved;
+        btn.onclick = () => pickG1Step(step.id);
+        btn.className = alreadyPicked
+          ? 'px-3.5 py-2 rounded-xl bg-slate-200/70 text-slate-400 text-xs sm:text-sm font-bold border border-slate-200 cursor-not-allowed'
+          : 'px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-slate-800 hover:text-indigo-700 text-xs sm:text-sm font-bold border border-slate-300 hover:border-indigo-400 shadow-sm transition cursor-pointer';
+        btn.textContent = step.label;
+        poolEl.appendChild(btn);
+      });
+
+      for (let i = 0; i < G1_STEPS.length; i++) {
+        const stepId = appState.g1SelectedSteps[i];
+        const stepObj = G1_STEPS.find(s => s.id === stepId);
+        const card = document.createElement('div');
+        card.className = stepObj
+          ? 'p-3.5 rounded-2xl bg-white border-2 border-indigo-400 shadow-sm flex flex-col justify-between'
+          : 'p-3.5 rounded-2xl bg-white/60 border-2 border-dashed border-indigo-200 flex flex-col justify-center min-h-[78px]';
+
+        if (stepObj) {
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold">${i + 1}</span>
+              <span class="text-xs font-bold text-indigo-600">${i < G1_STEPS.length - 1 ? '→ келесі' : '↩ аяқталу'}</span>
+            </div>
+            <div class="font-extrabold text-sm text-slate-900 mt-1.5">${stepObj.label}</div>
+            <div class="text-xs text-slate-600 mt-0.5">${stepObj.desc}</div>
+          `;
+        } else {
+          card.innerHTML = `
+            <div class="text-xs font-bold text-slate-400">${i + 1}-қадам</div>
+            <div class="text-xs text-slate-400 mt-0.5">Қадам таңдалмаған</div>
+          `;
+        }
+        selectedEl.appendChild(card);
+      }
+
+      renderG1Scenarios();
+    }
+
+    function pickG1Step(stepId) {
+      if (appState.g1PathSolved || appState.g1SelectedSteps.includes(stepId)) return;
+      playTone('click');
+      appState.g1SelectedSteps.push(stepId);
+      saveState();
+      renderGame1();
+    }
+
+    function undoG1Step() {
+      if (appState.g1PathSolved || appState.g1SelectedSteps.length === 0) return;
+      playTone('click');
+      appState.g1SelectedSteps.pop();
+      document.getElementById('g1PathFeedback').classList.add('hidden');
+      saveState();
+      renderGame1();
+    }
+
+    function checkG1Path() {
+      const feedback = document.getElementById('g1PathFeedback');
+      feedback.classList.remove('hidden');
+
+      if (appState.g1SelectedSteps.length < G1_STEPS.length) {
+        playTone('error');
+        feedback.className = 'mt-4 p-4 rounded-2xl text-sm font-medium border bg-amber-50 border-amber-300 text-amber-950';
+        feedback.innerHTML = `⚠️ Барлық <strong>${G1_STEPS.length}</strong> қадамды ретімен таңдаңыз (қазір ${appState.g1SelectedSteps.length} қадам таңдалды).`;
+        return;
+      }
+
+      const expectedOrder = G1_STEPS.map(s => s.id);
+      const isCorrect = expectedOrder.every((id, idx) => appState.g1SelectedSteps[idx] === id);
+
+      if (isCorrect) {
+        feedback.className = 'mt-4 p-4 rounded-2xl text-sm font-medium border bg-emerald-50 border-emerald-300 text-emerald-950';
+        feedback.innerHTML = `✅ Тамаша! Пакет жолы дұрыс құрастырылды: <strong>Дереккөз → Коммутатор → Маршрутизатор → Интернет → Сервер → Жауап кері қайтады</strong>. Анимация іске қосылды!`;
+        if (!appState.g1PathSolved) {
+          appState.g1PathSolved = true;
+          saveState();
+          awardXP(40, 'Пакет жолы толық анықталды');
+        } else {
+          playTone('success');
+        }
+        animatePacketAlongPath();
+      } else {
+        appState.streak = 0;
+        saveState();
+        updateHUD();
+        playTone('error');
+        feedback.className = 'mt-4 p-4 rounded-2xl text-sm font-medium border bg-rose-50 border-rose-300 text-rose-950';
+        feedback.innerHTML = `❌ Реттілік сәйкес келмеді. Кеңес: алдымен <strong>Дереккөз / Құрылғы</strong> сұраныс жасайды, жергілікті байланыста <strong>Коммутатор</strong> көмектеседі, бағытты <strong>Маршрутизатор</strong> таңдайды, пакет <strong>Интернет (WAN)</strong> арқылы <strong>Серверге</strong> жетеді және <strong>Жауап кері қайтады</strong>.`;
+      }
+    }
+
+    function animatePacketAlongPath() {
+      const indicator = document.getElementById('g1PacketIndicator');
+      const label = document.getElementById('g1PacketLabel');
+      const status = document.getElementById('g1AnimStatus');
+      const trackWidth = indicator.parentElement.clientWidth - 80;
+
+      const stages = [
+        { pos: 0, text: '1/6: Дереккөз пакетті қалыптастырды (СҰРАНЫС)', badge: 'Сұраныс жіберілді' },
+        { pos: 0.2, text: '2/6: Коммутатор жергілікті желі арқылы жеткізді', badge: 'LAN өтуде' },
+        { pos: 0.45, text: '3/6: Маршрутизатор ең тиімді бағытты таңдады', badge: 'Маршрут таңдалды' },
+        { pos: 0.7, text: '4/6: Пакет Интернет (WAN) арқылы тасымалданды', badge: 'WAN қозғалысы' },
+        { pos: 0.9, text: '5/6: Сервер сұранысты қабылдап, жауап дайындады', badge: 'Сервер жауабы' },
+        { pos: 0.1, text: '6/6: ЖАУАП кері бағытпен құрылғыға қайтты!', badge: 'Жауап алынды ✓' }
+      ];
+
+      stages.forEach((st, index) => {
+        setTimeout(() => {
+          const px = Math.max(0, Math.min(trackWidth, Math.round(trackWidth * st.pos)));
+          indicator.style.transform = `translateX(${px}px)`;
+          label.textContent = st.text;
+          status.textContent = st.badge;
+        }, index * 650);
+      });
+    }
+
+    function renderG1Scenarios() {
+      const container = document.getElementById('g1ScenariosContainer');
+      container.innerHTML = '';
+
+      let solvedCount = 0;
+
+      G1_SCENARIOS.forEach(sc => {
+        const picked = appState.g1ScenarioAnswers[sc.id];
+        const isCorrect = picked === sc.correct;
+        if (isCorrect) solvedCount++;
+
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between';
+
+        const optionsHtml = sc.options.map(opt => {
+          const isSelected = picked === opt;
+          let btnClass = 'bg-white hover:bg-indigo-50 text-slate-800 border-slate-300';
+          if (picked) {
+            if (opt === sc.correct) {
+              btnClass = 'bg-emerald-600 text-white border-emerald-600';
+            } else if (isSelected) {
+              btnClass = 'bg-rose-600 text-white border-rose-600';
+            } else {
+              btnClass = 'bg-slate-100 text-slate-400 border-slate-200';
+            }
+          }
+          return `
+            <button type="button" onclick="answerG1Scenario('${sc.id}', '${opt.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${btnClass}">
+              ${opt}
+            </button>
+          `;
+        }).join('');
+
+        const expHtml = picked
+          ? `<div class="mt-3 p-2.5 rounded-xl text-xs ${isCorrect ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-rose-50 text-rose-900 border border-rose-200'}">
+               ${isCorrect ? '✅ ' : '💡 '} ${sc.explanation}
+             </div>`
+          : '';
+
+        card.innerHTML = `
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">${sc.title}</div>
+            <p class="text-sm text-slate-800 font-medium mt-1">${sc.situation}</p>
+            <div class="flex flex-wrap gap-2 mt-3">${optionsHtml}</div>
+          </div>
+          ${expHtml}
+        `;
+        container.appendChild(card);
+      });
+
+      document.getElementById('g1ScenarioScore').textContent = `Сценарий: ${solvedCount} / ${G1_SCENARIOS.length}`;
+    }
+
+    function answerG1Scenario(scenarioId, chosenOption) {
+      const sc = G1_SCENARIOS.find(s => s.id === scenarioId);
+      if (!sc) return;
+
+      const prev = appState.g1ScenarioAnswers[scenarioId];
+      appState.g1ScenarioAnswers[scenarioId] = chosenOption;
+      saveState();
+
+      if (chosenOption === sc.correct) {
+        if (prev !== sc.correct) {
+          awardXP(15, `«${sc.title}» дұрыс`);
+        } else {
+          playTone('click');
+        }
+      } else {
+        appState.streak = 0;
+        saveState();
+        updateHUD();
+        playTone('error');
+      }
+      renderG1Scenarios();
+    }
+
+    function resetGame1() {
+      playTone('click');
+      appState.g1SelectedSteps = [];
+      appState.g1PathSolved = false;
+      appState.g1ScenarioAnswers = {};
+      initGame1Pool();
+      saveState();
+      document.getElementById('g1PathFeedback').classList.add('hidden');
+      document.getElementById('g1PacketIndicator').style.transform = 'translateX(0px)';
+      document.getElementById('g1PacketLabel').textContent = 'Күту режимі';
+      document.getElementById('g1AnimStatus').textContent = 'Маршрутты тексерген соң іске қосылады';
+      renderGame1();
+      showToast('1-ойын қайта басталды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. GAME 2: Үй және Мектеп желісін құрастыр
+    // -----------------------------------------------------------------------
+    const G2_DEVICES = [
+      { id: 'modem_ont', label: 'Модем немесе Оптикалық терминал', icon: '🔌' },
+      { id: 'wifi_router', label: 'Wi-Fi роутері / Маршрутизатор', icon: '📶' },
+      { id: 'switch_dev', label: 'Коммутатор', icon: '🔀' },
+      { id: 'pc_printer', label: 'Компьютер / Принтер / Сервер', icon: '🖥️' },
+      { id: 'phone_dev', label: 'Телефон (Сымсыз құрылғы)', icon: '📱' }
+    ];
+
+    const G2_CORRECT_SLOTS = {
+      isp_bridge: 'modem_ont',
+      router_wifi: 'wifi_router',
+      lan_switch: 'switch_dev',
+      wired_node: 'pc_printer',
+      wireless_node: 'phone_dev'
+    };
+
+    const G2_LAN_WAN_ITEMS = [
+      { id: 'lw1', text: 'Бір ғимарат немесе мектеп ішінде жұмыс істейді', answer: 'LAN', explain: 'LAN (жергілікті желі) шағын аумақта — бір ғимарат немесе мекеме ішінде жұмыс істейді.' },
+      { id: 'lw2', text: 'Қалалар, елдер және құрлықтар арасын қамтиды', answer: 'WAN', explain: 'WAN (ғаламдық желі) үлкен қашықтықтарды — қалалар, елдер, құрлықтар арасын қамтиды.' },
+      { id: 'lw3', text: 'Жоғары жылдамдық, басқару оңай', answer: 'LAN', explain: 'Жергілікті желіде (LAN) байланыс жылдамдығы жоғары және басқару оңай.' },
+      { id: 'lw4', text: 'Интернет — осы желі түрінің ең кең мысалы', answer: 'WAN', explain: 'Интернет — ғаламдық желінің (WAN) ең кең таралған мысалы.' },
+      { id: 'lw5', text: 'Мектептің ішкі компьютерлері мен принтерінің байланысы', answer: 'LAN', explain: 'Мектеп ішіндегі құрылғылар жергілікті желіге (LAN) біріктіріледі.' },
+      { id: 'lw6', text: 'Әлемнің түкпір-түкпіріндегі серверлерге қол жеткізу', answer: 'WAN', explain: 'Ғаламдық ауқымдағы желілер арасындағы байланыс WAN арқылы жүзеге асады.' }
+    ];
+
+    function renderGame2() {
+      const poolEl = document.getElementById('g2DevicePool');
+      poolEl.innerHTML = '';
+
+      const placedIds = Object.values(appState.g2Slots).filter(Boolean);
+
+      G2_DEVICES.forEach(dev => {
+        const isPlaced = placedIds.includes(dev.id);
+        const isSelected = appState.g2SelectedDeviceId === dev.id;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isPlaced || appState.g2NetworkSolved;
+        btn.onclick = () => selectG2Device(dev.id);
+
+        let cls = 'w-full p-3 rounded-xl border text-left flex items-center gap-2.5 text-xs sm:text-sm font-bold transition ';
+        if (isPlaced) {
+          cls += 'bg-slate-200/70 text-slate-400 border-slate-200 cursor-not-allowed';
+        } else if (isSelected) {
+          cls += 'bg-indigo-600 text-white border-indigo-600 shadow-md';
+        } else {
+          cls += 'bg-white hover:bg-indigo-50 text-slate-800 border-slate-300 hover:border-indigo-400 cursor-pointer';
+        }
+
+        btn.className = cls;
+        btn.innerHTML = `<span class="text-lg">${dev.icon}</span><span>${dev.label}</span>`;
+        poolEl.appendChild(btn);
+      });
+
+      // Update slots
+      document.querySelectorAll('.g2-slot').forEach(slotEl => {
+        const slotKey = slotEl.getAttribute('data-slot');
+        const assignedId = appState.g2Slots[slotKey];
+        const devObj = G2_DEVICES.find(d => d.id === assignedId);
+        const valEl = slotEl.querySelector('.g2-slot-value');
+        if (devObj) {
+          valEl.textContent = `${devObj.icon} ${devObj.label}`;
+          slotEl.classList.remove('border-dashed', 'border-slate-600');
+          slotEl.classList.add('border-solid', 'border-cyan-400', 'bg-slate-800');
+        } else {
+          valEl.textContent = '+ Құрылғы таңдау';
+          slotEl.classList.add('border-dashed', 'border-slate-600');
+          slotEl.classList.remove('border-solid', 'border-cyan-400', 'bg-slate-800');
+        }
+      });
+
+      renderG2LanWan();
+    }
+
+    function selectG2Device(devId) {
+      if (appState.g2NetworkSolved) return;
+      playTone('click');
+      appState.g2SelectedDeviceId = appState.g2SelectedDeviceId === devId ? null : devId;
+      saveState();
+
+      const dev = G2_DEVICES.find(d => d.id === appState.g2SelectedDeviceId);
+      const hint = document.getElementById('g2SelectedHint');
+      hint.textContent = dev
+        ? `Таңдалды: ${dev.label}. Енді оң жақтағы сәйкес ұяшықты басыңыз.`
+        : 'Құрылғыны таңдаңыз, содан кейін схемадағы ұяшықты басыңыз.';
+
+      renderGame2();
+    }
+
+    function assignDeviceToSlot(slotKey) {
+      if (appState.g2NetworkSolved) return;
+      playTone('click');
+
+      // If slot already has a device and none is selected, return it to pool
+      if (!appState.g2SelectedDeviceId && appState.g2Slots[slotKey]) {
+        appState.g2Slots[slotKey] = null;
+        saveState();
+        renderGame2();
+        return;
+      }
+
+      if (!appState.g2SelectedDeviceId) {
+        showToast('Алдымен сол жақтан құрылғыны таңдаңыз', 'info');
+        return;
+      }
+
+      appState.g2Slots[slotKey] = appState.g2SelectedDeviceId;
+      appState.g2SelectedDeviceId = null;
+      document.getElementById('g2SelectedHint').textContent = 'Құрылғыны таңдаңыз, содан кейін схемадағы ұяшықты басыңыз.';
+      saveState();
+      renderGame2();
+    }
+
+    function checkG2Network() {
+      const fb = document.getElementById('g2NetworkFeedback');
+      fb.classList.remove('hidden');
+
+      const allFilled = Object.keys(G2_CORRECT_SLOTS).every(k => Boolean(appState.g2Slots[k]));
+      if (!allFilled) {
+        playTone('error');
+        fb.className = 'mt-4 p-4 rounded-2xl text-sm font-medium border bg-amber-950/80 border-amber-400 text-amber-100';
+        fb.textContent = '⚠️ Барлық 5 ұяшыққа құрылғы қойыңыз.';
+        return;
+      }
+
+      const allCorrect = Object.keys(G2_CORRECT_SLOTS).every(k => appState.g2Slots[k] === G2_CORRECT_SLOTS[k]);
+      if (allCorrect) {
+        fb.className = 'mt-4 p-4 rounded-2xl text-sm font-medium border bg-emerald-950/90 border-emerald-400 text-emerald-100';
+        fb.innerHTML = '✅ Керемет! Үй/Мектеп желісінің сұлбасы дұрыс құрастырылды: <strong>Модем/Оптикалық терминал</strong> провайдерге қосады, <strong>Wi-Fi роутері/Маршрутизатор</strong> бағыттайды/таратады, <strong>Коммутатор</strong> LAN құрылғыларын байланыстырады, ал түйіндер ақпарат алмасады.';
+        if (!appState.g2NetworkSolved) {
+          appState.g2NetworkSolved = true;
+          saveState();
+          awardXP(40, 'Желі топологиясы дұрыс құрастырылды');
+        } else {
+          playTone('success');
+        }
+      } else {
+        appState.streak = 0;
+        saveState();
+        updateHUD();
+        playTone('error');
+        fb.className = 'mt-4 p-4 rounded-2xl text-sm font-medium border bg-rose-950/90 border-rose-400 text-rose-100';
+        fb.innerHTML = '❌ Кейбір ұяшықтардағы құрылғы ауысқан сияқты. Кеңес: провайдер желісіне қосу көпірі — <strong>Модем/Оптикалық терминал</strong>, жергілікті желінің орталық реттеушісі — <strong>Коммутатор</strong>. (Құрылғыны қайтару үшін толы ұяшықты басыңыз).';
+      }
+    }
+
+    function renderG2LanWan() {
+      const container = document.getElementById('g2LanWanContainer');
+      container.innerHTML = '';
+
+      let solved = 0;
+
+      G2_LAN_WAN_ITEMS.forEach(item => {
+        const picked = appState.g2LanWanAnswers[item.id];
+        const ok = picked === item.answer;
+        if (ok) solved++;
+
+        const row = document.createElement('div');
+        row.className = 'p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-2.5';
+
+        const makeBtn = (netType) => {
+          const active = picked === netType;
+          let cls = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ';
+          if (picked) {
+            if (netType === item.answer) cls += 'bg-emerald-600 text-white border-emerald-600';
+            else if (active) cls += 'bg-rose-600 text-white border-rose-600';
+            else cls += 'bg-slate-100 text-slate-400 border-slate-200';
+          } else {
+            cls += 'bg-white hover:bg-cyan-50 text-slate-800 border-slate-300';
+          }
+          return `<button type="button" onclick="answerG2LanWan('${item.id}', '${netType}')" class="${cls}">${netType}</button>`;
+        };
+
+        const exp = picked
+          ? `<div class="text-xs p-2 rounded-xl ${ok ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-rose-50 text-rose-900 border border-rose-200'}">${ok ? '✅ ' : '💡 '}${item.explain}</div>`
+          : '';
+
+        row.innerHTML = `
+          <div class="text-sm font-semibold text-slate-800">${item.text}</div>
+          <div class="flex items-center gap-2">
+            ${makeBtn('LAN')}
+            ${makeBtn('WAN')}
+          </div>
+          ${exp}
+        `;
+        container.appendChild(row);
+      });
+
+      document.getElementById('g2LanWanScore').textContent = `Анықталды: ${solved} / ${G2_LAN_WAN_ITEMS.length}`;
+    }
+
+    function answerG2LanWan(itemId, chosenType) {
+      const item = G2_LAN_WAN_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+
+      const prev = appState.g2LanWanAnswers[itemId];
+      appState.g2LanWanAnswers[itemId] = chosenType;
+      saveState();
+
+      if (chosenType === item.answer) {
+        if (prev !== item.answer) {
+          awardXP(10, `${item.answer} сипаттамасы дұрыс`);
+        } else {
+          playTone('click');
+        }
+      } else {
+        appState.streak = 0;
+        saveState();
+        updateHUD();
+        playTone('error');
+      }
+      renderG2LanWan();
+    }
+
+    function resetGame2() {
+      playTone('click');
+      appState.g2SelectedDeviceId = null;
+      appState.g2Slots = {
+        isp_bridge: null,
+        router_wifi: null,
+        lan_switch: null,
+        wired_node: null,
+        wireless_node: null
+      };
+      appState.g2NetworkSolved = false;
+      appState.g2LanWanAnswers = {};
+      saveState();
+      document.getElementById('g2NetworkFeedback').classList.add('hidden');
+      document.getElementById('g2SelectedHint').textContent = 'Құрылғыны таңдаңыз, содан кейін схемадағы ұяшықты басыңыз.';
+      renderGame2();
+      showToast('2-ойын қайта басталды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. GAME 3: Қызметімен тап (Device Role Match & Speed Check)
+    // -----------------------------------------------------------------------
+    const G3_QUESTIONS = [
+      {
+        id: 'q1',
+        prompt: 'Жергілікті желідегі құрылғыларды байланыстырады, деректерді жеткізеді және мектеп LAN-ының негізгі орталық құрылғысы саналады.',
+        options: ['Коммутатор', 'Модем / Оптикалық терминал', 'Желі кабелі'],
+        correct: 'Коммутатор',
+        explain: 'Коммутатор — жергілікті желідегі құрылғыларды байланыстырып, деректерді жеткізетін ақылды реттеуші (мектеп LAN орталық құрылғысы).'
+      },
+      {
+        id: 'q2',
+        prompt: 'Желілер арасында пакет бағытын таңдайды, берілген бағытқа апаратын ең тиімді жолды табады және LAN мен интернет арасындағы жолды анықтайды.',
+        options: ['Маршрутизатор / Роутер', 'Желі түйіндері', 'Принтер'],
+        correct: 'Маршрутизатор / Роутер',
+        explain: 'Маршрутизатор (роутер) желілер арасында пакет бағытын таңдап, ең тиімді жолды табады.'
+      },
+      {
+        id: 'q3',
+        prompt: 'Провайдер желісіне қосылудың негізгі көпірі, интернет сигналын қабылдап, үй желісіне таратады.',
+        options: ['Коммутатор', 'Модем / Оптикалық терминал', 'Сервер'],
+        correct: 'Модем / Оптикалық терминал',
+        explain: 'Модем немесе оптикалық терминал — провайдер желісіне қосылудың көпірі, сигналды қабылдап таратады.'
+      },
+      {
+        id: 'q4',
+        prompt: 'Құрылғыларды біріктіріп, деректердің сенімді әрі тұрақты берілуін қамтамасыз етеді.',
+        options: ['Желі кабелі', 'Маршрутизатор', 'Телефон'],
+        correct: 'Желі кабелі',
+        explain: 'Желі кабелі құрылғыларды физикалық біріктіріп, деректердің сенімді әрі тұрақты берілуін қамтамасыз етеді.'
+      },
+      {
+        id: 'q5',
+        prompt: 'Желіде ақпаратты жіберетін және қабылдайтын құрылғылар (мысалы: компьютер, сервер, принтер, телефон).',
+        options: ['Желі түйіндері', 'Желі кабелі', 'WAN арнасы'],
+        correct: 'Желі түйіндері',
+        explain: 'Желі түйіндері — желіде ақпаратты жіберетін және қабылдайтын құрылғылар: компьютер, сервер, принтер, телефон.'
+      },
+      {
+        id: 'q6',
+        prompt: 'Жылдам тексеру: Мектептің жергілікті желісіндегі (LAN) байланысты жылдам әрі тұрақты ету үшін орталыққа қай құрылғы қойылады?',
+        options: ['Коммутатор', 'Оптикалық терминал', 'Сервер'],
+        correct: 'Коммутатор',
+        explain: 'Жергілікті желідегі құрылғыларды байланыстырып, жылдам әрі тұрақты байланыс беретін құрылғы — коммутатор.'
+      },
+      {
+        id: 'q7',
+        prompt: 'Жылдам тексеру: Дерек пакеті қай желі арқылы келесі бағытқа өтуі керектігін кім шешеді?',
+        options: ['Маршрутизатор', 'Желі кабелі', 'Компьютер'],
+        correct: 'Маршрутизатор',
+        explain: 'Маршрутизатор пакетке келесі желі бағытын таңдайды.'
+      },
+      {
+        id: 'q8',
+        prompt: 'Жылдам тексеру: Төмендегілердің қайсысы «Желі түйіні» емес, тасымалдау ортасы болып табылады?',
+        options: ['Желі кабелі', 'Сервер', 'Телефон'],
+        correct: 'Желі кабелі',
+        explain: 'Сервер мен телефон — желі түйіндері, ал желі кабелі — құрылғыларды біріктіріп, дерек беретін кабельдік байланыс.'
+      }
+    ];
+
+    function renderGame3() {
+      const container = document.getElementById('g3QuizContainer');
+      container.innerHTML = '';
+
+      let correctCount = 0;
+
+      G3_QUESTIONS.forEach((q, idx) => {
+        const picked = appState.g3Answers[q.id];
+        const isCorrect = picked === q.correct;
+        if (isCorrect) correctCount++;
+
+        const box = document.createElement('div');
+        box.className = 'p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200';
+
+        const optsHtml = q.options.map(opt => {
+          const active = picked === opt;
+          let cls = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer ';
+          if (picked) {
+            if (opt === q.correct) cls += 'bg-emerald-600 text-white border-emerald-600';
+            else if (active) cls += 'bg-rose-600 text-white border-rose-600';
+            else cls += 'bg-white text-slate-400 border-slate-200';
+          } else {
+            cls += 'bg-white hover:bg-amber-50 text-slate-800 border-slate-300 hover:border-amber-400';
+          }
+          return `<button type="button" onclick="answerG3('${q.id}', '${opt.replace(/'/g, "\\'")}')" class="${cls}">${opt}</button>`;
+        }).join('');
+
+        const fbHtml = picked
+          ? `<div class="mt-3 p-3 rounded-xl text-xs sm:text-sm ${isCorrect ? 'bg-emerald-50 text-emerald-950 border border-emerald-200' : 'bg-rose-50 text-rose-950 border border-rose-200'}">${isCorrect ? '✅ Дұрыс! ' : '❌ Қате. '}${q.explain}</div>`
+          : '';
+
+        box.innerHTML = `
+          <div class="text-xs font-extrabold text-amber-700 mb-1">Сұрақ ${idx + 1} / ${G3_QUESTIONS.length}</div>
+          <div class="text-sm sm:text-base font-bold text-slate-900 mb-3">${q.prompt}</div>
+          <div class="flex flex-wrap gap-2">${optsHtml}</div>
+          ${fbHtml}
+        `;
+        container.appendChild(box);
+      });
+
+      document.getElementById('g3Score').textContent = correctCount;
+      document.getElementById('g3Total').textContent = G3_QUESTIONS.length;
+    }
+
+    function answerG3(qId, chosen) {
+      const q = G3_QUESTIONS.find(item => item.id === qId);
+      if (!q) return;
+
+      const prev = appState.g3Answers[qId];
+      appState.g3Answers[qId] = chosen;
+      saveState();
+
+      if (chosen === q.correct) {
+        if (prev !== q.correct) {
+          awardXP(15, `«${q.correct}» қызметі дұрыс табылды`);
+        } else {
+          playTone('click');
+        }
+      } else {
+        appState.streak = 0;
+        saveState();
+        updateHUD();
+        playTone('error');
+      }
+      renderGame3();
+    }
+
+    function resetGame3() {
+      playTone('click');
+      appState.g3Answers = {};
+      saveState();
+      renderGame3();
+      showToast('3-ойын жаңартылды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. MODULE 4: Практикалық тапсырмалар
+    // -----------------------------------------------------------------------
+    function renderModule4() {
+      const diagAwardEl = document.getElementById('m4DiagAwarded');
+      const openAwardEl = document.getElementById('m4OpenAwarded');
+      diagAwardEl.textContent = appState.m4DiagAwarded ? '✓ +25 XP есептелді' : '';
+      openAwardEl.textContent = appState.m4OpenAwarded ? '✓ +25 XP есептелді' : '';
+
+      if (appState.m4DiagAwarded) {
+        document.getElementById('m4DiagModel').classList.remove('hidden');
+      }
+      if (appState.m4OpenAwarded) {
+        document.getElementById('m4OpenModel').classList.remove('hidden');
+      }
+    }
+
+    function revealModelAnswer(modelBoxId, xpAmount, awardStateKey) {
+      const box = document.getElementById(modelBoxId);
+      box.classList.remove('hidden');
+
+      if (!appState[awardStateKey]) {
+        appState[awardStateKey] = true;
+        saveState();
+        renderModule4();
+        awardXP(xpAmount, 'Практикалық тапсырма талданды');
+      } else {
+        playTone('click');
+      }
+    }
+
+    function checkModule4Fill() {
+      const v1 = document.getElementById('m4Fill1').value.trim().toLowerCase();
+      const v2 = document.getElementById('m4Fill2').value.trim().toLowerCase();
+      const v3 = document.getElementById('m4Fill3').value.trim().toLowerCase();
+
+      const fb = document.getElementById('m4FillFeedback');
+      fb.classList.remove('hidden');
+
+      const c1 = v1.includes('түйін');
+      const c2 = v2.includes('маршрутизатор') || v2.includes('роутер');
+      const c3 = v3.includes('wan') || v3.includes('ғаламдық');
+
+      const score = [c1, c2, c3].filter(Boolean).length;
+
+      if (score === 3) {
+        fb.className = 'mt-3 p-4 rounded-xl text-sm font-medium border bg-emerald-50 border-emerald-300 text-emerald-950';
+        fb.innerHTML = '✅ Өте жақсы! Барлық 3 термин дұрыс: <strong>1) Желі түйіндері</strong>, <strong>2) Маршрутизатор (роутер)</strong>, <strong>3) WAN (ғаламдық желі)</strong>.';
+        if (!appState.m4FillSolved) {
+          appState.m4FillSolved = true;
+          saveState();
+          awardXP(30, 'Барлық терминдер дұрыс толтырылды');
+        } else {
+          playTone('success');
+        }
+      } else {
+        appState.streak = 0;
+        saveState();
+        updateHUD();
+        playTone('error');
+        fb.className = 'mt-3 p-4 rounded-xl text-sm font-medium border bg-amber-50 border-amber-300 text-amber-950';
+        fb.innerHTML = `⚠️ Дұрысы: <strong>${score} / 3</strong>. Көмек: 1) <em>желі түйіндері</em>, 2) <em>маршрутизатор</em>, 3) <em>WAN</em>.`;
+      }
+    }
+
+    function resetModule4() {
+      playTone('click');
+      appState.m4DiagAwarded = false;
+      appState.m4OpenAwarded = false;
+      appState.m4FillSolved = false;
+      saveState();
+
+      document.getElementById('m4DiagInput').value = '';
+      document.getElementById('m4OpenInput').value = '';
+      document.getElementById('m4Fill1').value = '';
+      document.getElementById('m4Fill2').value = '';
+      document.getElementById('m4Fill3').value = '';
+
+      document.getElementById('m4DiagModel').classList.add('hidden');
+      document.getElementById('m4OpenModel').classList.add('hidden');
+      document.getElementById('m4FillFeedback').classList.add('hidden');
+
+      renderModule4();
+      showToast('Практикалық тапсырмалар тазартылды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. INITIALIZATION
+    // -----------------------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      updateHUD();
+      updateSoundUI();
+      switchTab(appState.activeTab || 'game1');
+      renderGame1();
+      renderGame2();
+      renderGame3();
+      renderModule4();
+    });
+  </script>
+</body>
+</html>

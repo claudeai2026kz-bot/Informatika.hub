@@ -1,0 +1,2081 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Өлшем Лабораториясы — Аппараттардың параметрін оқу ойыны</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            lab: {
+              bg: '#090d16',
+              panel: '#111827',
+              card: '#162033',
+              cyan: '#06b6d4',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              violet: '#8b5cf6',
+              rose: '#f43f5e'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      background-image:
+        radial-gradient(circle at 15% 12%, rgba(6, 182, 212, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 85% 18%, rgba(139, 92, 246, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
+        linear-gradient(rgba(6, 182, 212, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(6, 182, 212, 0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .glass-panel {
+      background: rgba(17, 24, 39, 0.86);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 18px 40px rgba(2, 6, 23, 0.6);
+    }
+
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.5); }
+      50% { transform: scaleY(1); }
+    }
+
+    .wave-bar {
+      animation: wavePulse 1s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #certPrintArea, #certPrintArea * {
+        visibility: visible;
+      }
+      #certPrintArea {
+        position: fixed;
+        inset: 0;
+        background: #090d16 !important;
+        color: #ffffff !important;
+        padding: 32px;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP HUD HEADER                                                        -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-slate-950/92 backdrop-blur-md border-b border-slate-800/90 shadow-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+
+        <!-- Title & Telemetry Icon -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-cyan-400 via-emerald-400 to-violet-500 flex items-center justify-center shadow-lg shadow-cyan-500/25 shrink-0">
+              <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-7 4 14 3-7h4" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-300 to-emerald-200 bg-clip-text text-transparent">
+                Өлшем Лабораториясы
+              </h1>
+              <p class="text-xs text-slate-400">
+                Аппараттардың параметрін оқу: бүгінгі миссия
+              </p>
+            </div>
+          </div>
+
+          <!-- Mobile Controls -->
+          <div class="flex lg:hidden items-center gap-1.5">
+            <button type="button" onclick="openRefModal()" class="p-2.5 rounded-xl bg-violet-500/20 border border-violet-400/40 text-violet-200 text-xs font-bold" title="Анықтамалық">
+              📘
+            </button>
+            <button type="button" onclick="toggleSound()" class="p-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold" title="Дыбыс">
+              <span id="soundIconMobile">🔊</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- HUD Meters -->
+        <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2 sm:gap-2.5">
+          <!-- Level Badge & XP Bar -->
+          <div class="flex items-center gap-2.5 bg-slate-900/95 border border-slate-700/80 rounded-2xl px-3.5 py-1.5 flex-1 sm:flex-initial min-w-[225px]">
+            <span id="hudRankIcon" class="text-xl">🔬</span>
+            <div class="flex-1">
+              <div class="flex items-center justify-between text-xs gap-2">
+                <span id="hudRankTitle" class="font-bold text-cyan-300">Зертханашы</span>
+                <span id="hudXpText" class="font-mono font-extrabold text-amber-400">0 XP</span>
+              </div>
+              <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-1">
+                <div id="hudXpBar" class="h-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Streak Counter -->
+          <div class="flex items-center gap-1.5 bg-amber-500/15 border border-amber-400/40 text-amber-200 rounded-2xl px-3 py-2 text-xs font-extrabold">
+            <span>🔥</span>
+            <span>Серия:</span>
+            <span id="hudStreakText" class="font-mono text-amber-300">0</span>
+          </div>
+
+          <!-- Desktop Action Buttons -->
+          <div class="hidden lg:flex items-center gap-2">
+            <button type="button" onclick="openRefModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-violet-600/25 hover:bg-violet-600/35 text-violet-200 border border-violet-500/40 text-xs font-bold transition cursor-pointer">
+              <span>📘</span>
+              <span>Формулалар</span>
+            </button>
+            <button type="button" onclick="toggleSound()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer">
+              <span id="soundIconDesktop">🔊</span>
+              <span id="soundLabelDesktop">Дыбыс</span>
+            </button>
+            <button type="button" onclick="resetAllProgress()" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 text-xs font-bold transition cursor-pointer">
+              ↺ Қайта бастау
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav aria-label="Зертхана бөлімдері" class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center gap-2 overflow-x-auto pb-1">
+        <button type="button" data-tab="game1" onclick="switchTab('game1')" class="nav-tab shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/25">
+          <span>🎛️</span>
+          <span>1-ойын: Құрылғы & Өлшем сәйкестендіру</span>
+        </button>
+        <button type="button" data-tab="game2" onclick="switchTab('game2')" class="nav-tab shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">
+          <span>📊</span>
+          <span>2-ойын: Ақпарат бірліктері & Қате тап</span>
+        </button>
+        <button type="button" data-tab="game3" onclick="switchTab('game3')" class="nav-tab shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">
+          <span>⚡</span>
+          <span>3-ойын: Өзіңді тексер (Блиц)</span>
+        </button>
+        <button type="button" data-tab="module4" onclick="switchTab('module4')" class="nav-tab shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">
+          <span>🧪</span>
+          <span>4. Практикалық тапсырмалар</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT                                                          -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: 1-ойын: Құрылғы & Өлшем сәйкестендіру                        -->
+    <!-- =================================================================== -->
+    <section id="section-game1" class="tab-section space-y-6">
+      <div class="glass-panel rounded-3xl p-5 sm:p-7">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 text-xs font-extrabold mb-2">
+              🎛️ 1-ОЙЫН • ҚҰРЫЛҒЫ, СЕНСОР ЖӘНЕ ЖИІЛІК СПЕКТРІ
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white">Құрылғы & Өлшем сәйкестендіру</h2>
+            <p class="text-sm text-slate-300 mt-1">
+              Негізгі аппараттық құрылғыларды таныңыз, сенсорлық өлшемдерді сәйкестендіріңіз және Гц, МГц, ГГц жиілік диапазондарын зерттеңіз!
+            </p>
+          </div>
+          <button type="button" onclick="resetGame1()" class="self-start md:self-auto px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-bold transition cursor-pointer">
+            🔄 1-ойынды жаңарту
+          </button>
+        </div>
+
+        <!-- Part A: Құрылғыны таны -->
+        <div class="mt-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <h3 class="text-base sm:text-lg font-extrabold text-white">
+              А бөлімі: «Құрылғыны таны» (4 негізгі құрылғы)
+            </h3>
+            <span id="g1PartAStatus" class="text-xs font-mono font-bold px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              Табылды: 0 / 4
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-5 bg-slate-950/70 border border-slate-800 rounded-2xl p-4 space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-cyan-400 mb-1">1. Құрылғыны таңдаңыз:</div>
+              <div id="g1DevPool" class="space-y-2"></div>
+            </div>
+            <div class="lg:col-span-7 bg-slate-950/70 border border-slate-800 rounded-2xl p-4 space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">2. Сәйкес қызметін басыңыз:</div>
+              <div id="g1DevTargets" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Part B: Сәйкестендір (Sensors & Physical Quantities) -->
+        <div class="mt-8 pt-6 border-t border-slate-800">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <h3 class="text-base sm:text-lg font-extrabold text-white">
+              Ә бөлімі: «Сәйкестендір» — Құрылғы сипаттамасын тиісті өлшеммен жұптастыр
+            </h3>
+            <span id="g1PartBStatus" class="text-xs font-mono font-bold px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              Жұптастырылды: 0 / 4
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-6 bg-slate-950/70 border border-slate-800 rounded-2xl p-4 space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">1. Өлшеу құрылғысының сипаттамасы:</div>
+              <div id="g1SensorPool" class="space-y-2"></div>
+            </div>
+            <div class="lg:col-span-6 bg-slate-950/70 border border-slate-800 rounded-2xl p-4 space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-violet-400 mb-1">2. Физикалық шама (Өлшем):</div>
+              <div id="g1SensorTargets" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Part C: Жиілік өлшемдері (Гц, МГц, ГГц) -->
+        <div class="mt-8 pt-6 border-t border-slate-800">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-white">
+                Б бөлімі: Жиілік өлшемдері (Гц, МГц, ГГц: қай құрылғыға қатысты?)
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-400">
+                10 дәрежелері шкаласын (1 Гц → 10³ Гц → 10⁶ Гц → 10⁹ Гц) басып зерттеңіз және әр құрылғы тобына тиісті жиілік бірлігін белгілеңіз!
+              </p>
+            </div>
+            <span id="g1FreqScoreBadge" class="text-xs font-mono font-bold px-3 py-1 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/35 self-start lg:self-auto">
+              Жиілік сәйкестігі: 0 / 3
+            </span>
+          </div>
+
+          <!-- Interactive Power-of-10 Spectrum Explorer -->
+          <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-4 mb-5">
+            <div class="text-xs font-bold uppercase tracking-wider text-cyan-400 mb-3">
+              📡 Жиілік спектрінің шкаласы (басып таңдаңыз):
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="freqScaleButtons">
+              <button type="button" onclick="selectFreqScale(0)" class="freq-scale-btn p-3 rounded-xl border text-left transition cursor-pointer">
+                <div class="font-mono text-sm font-extrabold text-emerald-400">1 Гц</div>
+                <div class="text-xs text-slate-300 font-bold mt-0.5">Базалық (10⁰ Гц)</div>
+              </button>
+              <button type="button" onclick="selectFreqScale(1)" class="freq-scale-btn p-3 rounded-xl border text-left transition cursor-pointer">
+                <div class="font-mono text-sm font-extrabold text-cyan-400">10³ Гц (кГц)</div>
+                <div class="text-xs text-slate-300 font-bold mt-0.5">1 000 цикл/сек</div>
+              </button>
+              <button type="button" onclick="selectFreqScale(2)" class="freq-scale-btn p-3 rounded-xl border text-left transition cursor-pointer">
+                <div class="font-mono text-sm font-extrabold text-amber-400">10⁶ Гц (МГц)</div>
+                <div class="text-xs text-slate-300 font-bold mt-0.5">1 миллион Гц</div>
+              </button>
+              <button type="button" onclick="selectFreqScale(3)" class="freq-scale-btn p-3 rounded-xl border text-left transition cursor-pointer">
+                <div class="font-mono text-sm font-extrabold text-violet-400">10⁹ Гц (ГГц)</div>
+                <div class="text-xs text-slate-300 font-bold mt-0.5">1 миллиард Гц</div>
+              </button>
+            </div>
+
+            <!-- Live Spectrum Readout -->
+            <div id="freqSpectrumDisplay" class="mt-3.5 p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div id="freqScaleTitle" class="text-sm font-extrabold text-emerald-300">1 Гц — Төмен жиіліктер</div>
+                <div id="freqScaleDesc" class="text-xs text-slate-300 mt-0.5">Қарапайым құрылғылар: сағат, желдеткіш, динамик (1 Гц – 10³ Гц диапазоны).</div>
+              </div>
+              <div class="flex items-end gap-1 h-8 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 shrink-0" id="freqWaveVisualizer">
+                <span class="w-1.5 h-full bg-cyan-400 rounded-full wave-bar" style="animation-duration: 1.2s;"></span>
+                <span class="w-1.5 h-full bg-emerald-400 rounded-full wave-bar" style="animation-duration: 0.9s;"></span>
+                <span class="w-1.5 h-full bg-amber-400 rounded-full wave-bar" style="animation-duration: 1.4s;"></span>
+                <span class="w-1.5 h-full bg-violet-400 rounded-full wave-bar" style="animation-duration: 1.0s;"></span>
+                <span class="w-1.5 h-full bg-cyan-400 rounded-full wave-bar" style="animation-duration: 1.3s;"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Frequency Device Group Matcher -->
+          <div id="g1FreqMatchCards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: 2-ойын: Ақпарат бірліктері & Қате тап                        -->
+    <!-- =================================================================== -->
+    <section id="section-game2" class="tab-section hidden space-y-6">
+      <div class="glass-panel rounded-3xl p-5 sm:p-7">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold mb-2">
+              📊 2-ОЙЫН • АҚПАРАТ БІРЛІКТЕРІ БАСПАЛДАҒЫ & ҚАТЕ ТАП
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white">Ақпарат бірліктері және Екілік жүйе детективі</h2>
+            <p class="text-sm text-slate-300 mt-1">
+              Ақпарат бірліктерін ең кішісінен үлкеніне дейін реттеңіз, жылдам есептерді шығарыңыз және <strong>1000 vs 1024</strong> қатесін анықтаңыз!
+            </p>
+          </div>
+          <button type="button" onclick="resetGame2()" class="self-start md:self-auto px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-bold transition cursor-pointer">
+            🔄 2-ойынды жаңарту
+          </button>
+        </div>
+
+        <!-- Part A: Ақпарат бірліктері баспалдағы -->
+        <div class="mt-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-white">
+                А бөлімі: «Ақпарат бірліктері баспалдағы» (Ең кішісінен → Ең үлкеніне)
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-400">
+                Бірліктерді өсу ретімен басып орналастырыңыз (<code>бит → байт → КБ → МБ → ГБ → ТБ</code>):
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="undoG2Ladder()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 cursor-pointer">
+                ↩ Соңғысын алу
+              </button>
+              <button type="button" onclick="checkG2Ladder()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+                ✅ Баспалдақты тексеру (+35 XP)
+              </button>
+            </div>
+          </div>
+
+          <div id="g2LadderPool" class="flex flex-wrap gap-2 p-3.5 rounded-2xl bg-slate-950/75 border border-slate-800 mb-4"></div>
+          <div id="g2LadderSlots" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+          <div id="g2LadderFeedback" class="hidden mt-3 p-4 rounded-2xl text-xs sm:text-sm font-medium border"></div>
+        </div>
+
+        <!-- Part B: Жылдам есеп (Interactive Binary Converter & Challenges) -->
+        <div class="mt-8 pt-6 border-t border-slate-800">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-white">
+                Ә бөлімі: «Жылдам есеп» — Екілік есептеулер (1 байт = 8 бит, 1024 еселік)
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-400">
+                Әр есептің дұрыс мәнін таңдаңыз немесе интерактивті түрлендіргішті пайдаланып тексеріңіз.
+              </p>
+            </div>
+            <span id="g2CalcScoreBadge" class="text-xs font-mono font-bold px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 self-start sm:self-auto">
+              Есептер: 0 / 4
+            </span>
+          </div>
+
+          <div id="g2CalcContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- Part C: Қате тап (Decimal 1000 vs Binary 1024 Detective) -->
+        <div class="mt-8 pt-6 border-t border-slate-800">
+          <div class="bg-gradient-to-r from-rose-950/40 via-slate-900 to-emerald-950/40 border border-rose-500/35 rounded-2xl p-5">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-extrabold mb-2">
+              🕵️ В бөлімі: «ҚАТЕ ТАП» ДЕТЕКТИВІ
+            </span>
+            <h3 class="text-base sm:text-lg font-extrabold text-white">
+              Талдау тапсырмасы: «4 ГБ = 4000 МБ» деген жауаптағы қатені анықта!
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+              Оқушы есеп шығарғанда <strong>«4 ГБ = 4000 МБ»</strong> деп жазды. Осы жауаптағы қатені, дұрыс екілік мәнді және негізгі себепті таңдаңыз:
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+              <!-- Step 1: Spot the Error -->
+              <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-4">
+                <div class="text-xs font-extrabold text-rose-400 mb-2">1. Неліктен 4000 МБ қате?</div>
+                <select id="detectiveStep1" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white font-semibold outline-none">
+                  <option value="">-- Себебін таңдаңыз --</option>
+                  <option value="dec10">10 негізді жүйе бойынша (1000-ға көбейтіліп) есептелген</option>
+                  <option value="bit8">8-ге бөлініп есептелген</option>
+                  <option value="ghz">Герц бірлігімен шатастырылған</option>
+                </select>
+              </div>
+
+              <!-- Step 2: Select Correct Binary Value -->
+              <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-4">
+                <div class="text-xs font-extrabold text-emerald-400 mb-2">2. Дұрыс екілік мәні қандай?</div>
+                <select id="detectiveStep2" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white font-semibold outline-none">
+                  <option value="">-- Дұрыс жауапты таңдаңыз --</option>
+                  <option value="4096">4 ГБ = 4 × 1024 = 4096 МБ</option>
+                  <option value="4024">4 ГБ = 4024 МБ</option>
+                  <option value="400">4 ГБ = 400 МБ</option>
+                </select>
+              </div>
+
+              <!-- Step 3: Core Reason -->
+              <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-4">
+                <div class="text-xs font-extrabold text-cyan-400 mb-2">3. Негізгі себеп қандай?</div>
+                <select id="detectiveStep3" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white font-semibold outline-none">
+                  <option value="">-- Қорытындыны таңдаңыз --</option>
+                  <option value="bin2">Компьютерлер 2 негізді жүйемен жұмыс істейді (1024 еселік)</option>
+                  <option value="si10">SI жүйесі тек километрді өлшейді</option>
+                  <option value="screen">Монитор тек жұп сандарды көрсетеді</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="button" onclick="checkErrorDetective()" class="mt-4 px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:brightness-110 text-white font-extrabold text-xs sm:text-sm shadow-lg transition cursor-pointer">
+              🔍 Детектив талдауын тексеру (+40 XP)
+            </button>
+            <div id="detectiveFeedback" class="hidden mt-3 p-4 rounded-2xl text-xs sm:text-sm font-medium border"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: 3-ойын: Өзіңді тексер (Блиц)                                 -->
+    <!-- =================================================================== -->
+    <section id="section-game3" class="tab-section hidden space-y-6">
+      <div class="glass-panel rounded-3xl p-5 sm:p-7">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-extrabold mb-2">
+              ⚡ 3-ОЙЫН • 3 СҰРАҚТЫҚ БЛИЦ + 7 ТЕХНИКАЛЫҚ СҰРАҚ
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white">Өзіңді тексер (Блиц-тест)</h2>
+            <p class="text-sm text-slate-300 mt-1">
+              SI жүйесіндегі өлшем бірліктері, шамаларды ауыстыру, сенсорлардың мағынасы, ақпарат бірліктері және жиілік бойынша 10 сұраққа жауап беріңіз!
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" onclick="toggleBlitz60Timer()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-bold transition cursor-pointer">
+              ⏱️ 60 сек блиц: <span id="blitz60StateText">Өшірулі</span>
+            </button>
+            <div class="px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 font-mono text-xs sm:text-sm font-extrabold">
+              Ұпай: <span id="g3ScoreText">0</span> / 10
+            </div>
+            <button type="button" onclick="resetGame3()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer">
+              🔄 Жаңарту
+            </button>
+          </div>
+        </div>
+
+        <!-- 60-Second Blitz Timer Banner -->
+        <div id="blitz60Banner" class="hidden mt-4 p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-bold text-amber-200">⚡ 60 секундтық блиц-режим қосулы! Уақыт біткенше жауап беріңіз:</span>
+          <span id="blitz60Clock" class="font-mono text-xl font-extrabold text-amber-300">01:00</span>
+        </div>
+
+        <div id="g3QuizList" class="mt-6 space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: 4. Практикалық тапсырмалар                                   -->
+    <!-- =================================================================== -->
+    <section id="section-module4" class="tab-section hidden space-y-6">
+      <div class="glass-panel rounded-3xl p-5 sm:p-7">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-400/35 text-violet-300 text-xs font-extrabold mb-2">
+              🧪 4-БӨЛІМ • ӨЛШЕМ ЛАБИРИНТІ & ШЫҒУ БИЛЕТІ
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white">Практикалық тапсырмалар және Қорытынды миссия</h2>
+            <p class="text-sm text-slate-300 mt-1">
+              «Өлшем лабиринті» командалық тапсырмасын 4 минутта орындаңыз, «Шығу билетін» тапсырыңыз және қорытынды формулаларды бекітіңіз!
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openCertModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition cursor-pointer">
+              🏆 Зертхана Шебері сертификаты
+            </button>
+            <button type="button" onclick="resetModule4()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer">
+              🔄 Тазалау
+            </button>
+          </div>
+        </div>
+
+        <!-- Activity 1: Өлшем лабиринті (4-minute Team Card Ordering) -->
+        <div class="mt-6 bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950/40 border border-cyan-500/35 rounded-2xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-white">
+                Тапсырма 4.1: «Өлшем лабиринті» — Командамен карточкаларды 4 минутта ретке келтір
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+                Араласқан 6 өлшем карточкасын <strong>ең кіші ақпарат бірлігінен ең жоғары жиілікке дейін</strong> ретімен қойып шығыңыз!
+              </p>
+            </div>
+            <button type="button" onclick="shuffleMazeCards()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-bold cursor-pointer shrink-0">
+              🔀 Карточкаларды араластыру
+            </button>
+          </div>
+
+          <!-- 4-Minute Timer Bar -->
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3 bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Командалық таймер (4 минут):</div>
+              <div id="mazeTimerDisplay" class="font-mono text-2xl font-extrabold text-cyan-400">04:00</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="startMazeTimer()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition cursor-pointer">
+                ▶ Бастау
+              </button>
+              <button type="button" onclick="pauseMazeTimer()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition cursor-pointer">
+                ⏸ Кідірту
+              </button>
+              <button type="button" onclick="resetMazeTimer()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition cursor-pointer">
+                ↺ 04:00
+              </button>
+            </div>
+          </div>
+
+          <!-- Maze Cards Pool & Ordered Slots -->
+          <div class="mt-4">
+            <div class="text-xs font-bold text-slate-400 mb-2">Аралас карточкалар (басып таңдаңыз):</div>
+            <div id="mazePoolContainer" class="flex flex-wrap gap-2 mb-3"></div>
+
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-cyan-300">Сіздің лабиринт тізбегіңіз (1 → 6):</span>
+              <div class="flex gap-2">
+                <button type="button" onclick="undoMazeStep()" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700 cursor-pointer">
+                  ↩ Алу
+                </button>
+                <button type="button" onclick="checkMazeOrder()" class="px-3.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+                  ✅ Лабиринтті тексеру (+35 XP)
+                </button>
+              </div>
+            </div>
+            <div id="mazeSlotsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+            <div id="mazeFeedback" class="hidden mt-3 p-3.5 rounded-xl text-xs sm:text-sm font-medium border"></div>
+          </div>
+        </div>
+
+        <!-- Activity 2: Қорытынды миссия: Шығу билеті (Exit Ticket) -->
+        <div class="mt-6 bg-slate-950/75 border border-amber-500/35 rounded-2xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold mb-1">
+                🎫 ҚОРЫТЫНДЫ МИССИЯ • ШЫҒУ БИЛЕТІ (EXIT TICKET)
+              </span>
+              <h3 class="text-base sm:text-lg font-extrabold text-white">
+                Тапсырма 4.2: Бір құрылғы параметрін оқып, не білдіретінін түсіндір
+              </h3>
+            </div>
+            <button type="button" onclick="nextExitTicketCard()" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-xs font-extrabold cursor-pointer shrink-0">
+              🎲 Басқа құрылғы параметрі
+            </button>
+          </div>
+
+          <div id="exitTicketCardBox" class="p-4 rounded-2xl bg-slate-900 border border-slate-800 mb-4">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1.5">1. Бұл параметр қай құрылғыға жатады?</label>
+              <select id="exitDeviceSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white font-semibold outline-none">
+                <option value="">-- Құрылғыны таңдаңыз --</option>
+                <option value="cpu">Процессор (CPU)</option>
+                <option value="ram">Жедел жады (RAM)</option>
+                <option value="storage">Сақтау құрылғысы (SSD / HDD)</option>
+                <option value="monitor">Монитор (Дисплей)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1.5">2. Бұл сан мен өлшем бірлігі нені білдіреді?</label>
+              <select id="exitMeaningSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white font-semibold outline-none">
+                <option value="">-- Мағынасын таңдаңыз --</option>
+                <option value="cpu_ghz">Процессордың секундына 3.6 миллиард тактілік цикл орындайтынын</option>
+                <option value="ram_gb">Бағдарламалар мен деректерді уақытша сақтайтын 16 × 1024 МБ көлемді</option>
+                <option value="ssd_gb">Ақпаратты ұзақ мерзімге сақтайтын 512 × 1024 МБ диск көлемін</option>
+                <option value="mon_hz">Монитор экранының секундына 144 рет жаңару жиілігін</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="button" onclick="submitExitTicket()" class="mt-4 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 hover:brightness-110 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition cursor-pointer">
+            🎫 Шығу билетін тапсыру (+35 XP)
+          </button>
+          <div id="exitTicketFeedback" class="hidden mt-3 p-4 rounded-2xl text-xs sm:text-sm font-medium border"></div>
+        </div>
+
+        <!-- Activity 3: Summary Formulas Fill-in-the-Blank -->
+        <div class="mt-6 bg-slate-950/75 border border-slate-800 rounded-2xl p-5">
+          <h3 class="text-base sm:text-lg font-extrabold text-white mb-1">
+            Тапсырма 4.3: Қорытынды формулаларды толықтыр
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-400 mb-4">
+            Ақпарат көлемі 1024 еселікпен өседі; жиілік Гц бірлігімен беріледі. Төмендегі теңдіктерді толтырыңыз:
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm font-mono">
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+              <span class="text-slate-200 font-bold">1 байт =</span>
+              <div class="flex items-center gap-2">
+                <input id="fBlank1" type="number" placeholder="?" class="w-24 px-3 py-1.5 rounded-lg bg-slate-950 border border-cyan-400/50 text-cyan-300 font-extrabold text-center outline-none" />
+                <span class="text-slate-400">бит</span>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+              <span class="text-slate-200 font-bold">1 ГБ =</span>
+              <div class="flex items-center gap-2">
+                <input id="fBlank2" type="number" placeholder="?" class="w-24 px-3 py-1.5 rounded-lg bg-slate-950 border border-cyan-400/50 text-cyan-300 font-extrabold text-center outline-none" />
+                <span class="text-slate-400">МБ</span>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+              <span class="text-slate-200 font-bold">2 ГБ =</span>
+              <div class="flex items-center gap-2">
+                <input id="fBlank3" type="number" placeholder="?" class="w-24 px-3 py-1.5 rounded-lg bg-slate-950 border border-cyan-400/50 text-cyan-300 font-extrabold text-center outline-none" />
+                <span class="text-slate-400">МБ</span>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+              <span class="text-slate-200 font-bold">1 ГГц =</span>
+              <div class="flex items-center gap-2">
+                <input id="fBlank4" type="number" placeholder="?" class="w-24 px-3 py-1.5 rounded-lg bg-slate-950 border border-cyan-400/50 text-cyan-300 font-extrabold text-center outline-none" />
+                <span class="text-slate-400">МГц</span>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" onclick="checkSummaryFormulas()" class="mt-4 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm transition cursor-pointer">
+            ✅ Формулаларды тексеру (+30 XP)
+          </button>
+          <div id="formulaFeedback" class="hidden mt-3 p-4 rounded-xl text-xs sm:text-sm font-medium border"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-slate-950/90 border-t border-slate-800/80 text-slate-400 text-xs py-4 px-4 text-center">
+    Өлшем Лабораториясы • «Аппараттарды өлшеу — визуализация» материалы негізінде жасалған
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- FORMULA REFERENCE MODAL                                               -->
+  <!-- ===================================================================== -->
+  <div id="refModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeRefModal()">
+    <div class="glass-panel rounded-3xl max-w-3xl w-full max-h-[88vh] overflow-y-auto p-6 border border-cyan-400/40">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">📘 АНЫҚТАМАЛЫҚ</span>
+          <h3 class="text-lg sm:text-xl font-extrabold text-white">Өлшем бірліктері: деректен жиілікке дейін</h3>
+        </div>
+        <button type="button" onclick="closeRefModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
+          ✕ Жабу
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
+        <div class="p-4 rounded-2xl bg-slate-950/85 border border-slate-800">
+          <div class="font-extrabold text-cyan-400 mb-1.5">📦 Ақпарат бірліктері (1024 еселік)</div>
+          <ul class="space-y-1 font-mono text-slate-300">
+            <li>• <strong>бит</strong> — ең кіші ақпарат бірлігі</li>
+            <li>• <strong>1 байт</strong> = 8 бит</li>
+            <li>• <strong>1 КБ</strong> = 1024 байт</li>
+            <li>• <strong>1 МБ</strong> = 1024 КБ</li>
+            <li>• <strong>1 ГБ</strong> = 1024 МБ</li>
+            <li>• <strong>1 ТБ</strong> = 1024 ГБ</li>
+          </ul>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-950/85 border border-slate-800">
+          <div class="font-extrabold text-emerald-400 mb-1.5">📡 Жиілік өлшемдері (Гц)</div>
+          <ul class="space-y-1.5 text-slate-300">
+            <li>• <strong>Гц (1 Гц – 10³ Гц):</strong> сағат, желдеткіш, динамик</li>
+            <li>• <strong>МГц (10⁶ Гц):</strong> радио, микроконтроллер, Wi-Fi</li>
+            <li>• <strong>ГГц (10⁹ Гц):</strong> процессорлар, смартфондар, 5G</li>
+            <li class="font-mono text-amber-300">• 1 ГГц = 1000 МГц</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- COMPLETION CERTIFICATE MODAL ("Өлшем Лабораториясының Шебері")       -->
+  <!-- ===================================================================== -->
+  <div id="certModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeCertModal()">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 border border-cyan-400/50">
+      <div class="flex items-center justify-between mb-4">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">🏆 ЗЕРТХАНА СЕРТИФИКАТЫ</span>
+        <button type="button" onclick="closeCertModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold cursor-pointer">
+          ✕ Жабу
+        </button>
+      </div>
+
+      <div class="mb-4">
+        <label for="labStudentName" class="block text-xs font-bold text-slate-300 mb-1.5">Оқушының аты-жөнін жазыңыз:</label>
+        <input id="labStudentName" type="text" oninput="updateStudentCertName(this.value)" placeholder="Мысалы: Аружан Нұрланқызы" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-semibold focus:border-cyan-400 outline-none" />
+      </div>
+
+      <div id="certPrintArea" class="rounded-3xl p-6 sm:p-8 text-center bg-gradient-to-br from-slate-950 via-cyan-950/60 to-slate-950 border-2 border-cyan-400 shadow-2xl">
+        <div class="text-4xl mb-2">🏅</div>
+        <div class="font-mono text-xs uppercase tracking-[0.2em] text-cyan-400 font-extrabold">
+          ӨЛШЕМ ЛАБОРАТОРИЯСЫНЫҢ ШЕБЕРІ
+        </div>
+        <h4 id="certDisplayStudent" class="text-2xl sm:text-3xl font-extrabold text-white mt-3">
+          Зертхана Қатысушысы
+        </h4>
+        <p class="text-xs sm:text-sm text-slate-300 max-w-md mx-auto mt-2">
+          «Аппараттарды өлшеу: ақпарат бірліктері, екілік есептеулер және жиілік өлшемдері» миссиясын сәтті аяқтады!
+        </p>
+
+        <div class="mt-5 flex flex-wrap justify-center gap-3">
+          <div class="px-4 py-2 rounded-2xl bg-slate-900/90 border border-cyan-400/40 text-xs">
+            <span class="text-slate-400 block">Дәреже</span>
+            <strong id="certDisplayRank" class="text-cyan-300 font-extrabold">Зертханашы</strong>
+          </div>
+          <div class="px-4 py-2 rounded-2xl bg-slate-900/90 border border-amber-400/40 text-xs">
+            <span class="text-slate-400 block">Жалпы XP</span>
+            <strong id="certDisplayXp" class="font-mono text-amber-300 font-extrabold">0 XP</strong>
+          </div>
+          <div class="px-4 py-2 rounded-2xl bg-slate-900/90 border border-emerald-400/40 text-xs">
+            <span class="text-slate-400 block">Блиц-тест</span>
+            <strong id="certDisplayQuiz" class="font-mono text-emerald-300 font-extrabold">0 / 10</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 flex justify-end">
+        <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer">
+          🖨️ Басып шығару / PDF сақтау
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT LOGIC                                                      -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. STATE MANAGEMENT
+    // -----------------------------------------------------------------------
+    const STORAGE_KEY = 'olshem_laboratoriyasy_v1';
+
+    const defaultState = {
+      xp: 0,
+      streak: 0,
+      soundEnabled: true,
+      activeTab: 'game1',
+      studentName: '',
+      // Game 1
+      g1SelDev: null,
+      g1MatchedDevs: [],
+      g1SelSensor: null,
+      g1MatchedSensors: [],
+      g1FreqAnswers: {},
+      selectedFreqScale: 0,
+      // Game 2
+      g2LadderPicked: [],
+      g2LadderSolved: false,
+      g2CalcAnswers: {},
+      g2DetectiveSolved: false,
+      // Game 3
+      g3Answers: {},
+      // Module 4
+      mazeOrder: [],
+      mazeSolved: false,
+      exitCardIndex: 0,
+      exitTicketSolved: false,
+      formulasSolved: false
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(defaultState));
+        return { ...JSON.parse(JSON.stringify(defaultState)), ...JSON.parse(raw) };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. WEB AUDIO API SOUND SYNTHESIS
+    // -----------------------------------------------------------------------
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!state.soundEnabled) return null;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playSound(type) {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(580, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.05);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        } else if (type === 'success') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        } else if (type === 'levelup') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(554.37, now + 0.08);
+          osc.frequency.setValueAtTime(659.25, now + 0.16);
+          osc.frequency.setValueAtTime(880, now + 0.24);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+          osc.start(now);
+          osc.stop(now + 0.48);
+        } else if (type === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(155, now + 0.18);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }
+      } catch (e) {
+        // Ignore audio errors
+      }
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      updateSoundUI();
+      if (state.soundEnabled) {
+        playSound('click');
+        showToast('Дыбыс эффектілері қосылды', 'info');
+      } else {
+        showToast('Дыбыс эффектілері өшірілді', 'info');
+      }
+    }
+
+    function updateSoundUI() {
+      const icon = state.soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundIconMobile').textContent = icon;
+      document.getElementById('soundIconDesktop').textContent = icon;
+      document.getElementById('soundLabelDesktop').textContent = state.soundEnabled ? 'Дыбыс' : 'Үнсіз';
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. TOASTS, LEVELS & XP
+    // -----------------------------------------------------------------------
+    function showToast(msg, kind = 'info') {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-950/95 border-emerald-400 text-emerald-100',
+        gold: 'bg-amber-950/95 border-amber-400 text-amber-100',
+        error: 'bg-rose-950/95 border-rose-400 text-rose-100',
+        info: 'bg-slate-900/95 border-cyan-400 text-cyan-100'
+      };
+      el.className = `pointer-events-auto border rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold shadow-2xl transition-all duration-300 ${styles[kind] || styles.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    function getRankDetails(xp) {
+      if (xp >= 320) {
+        return { title: 'Бас Метролог', icon: '👑', pct: 100 };
+      }
+      if (xp >= 150) {
+        return { title: 'Өлшем Инженері', icon: '📐', pct: Math.min(100, Math.round(((xp - 150) / 170) * 100)) };
+      }
+      return { title: 'Зертханашы', icon: '🔬', pct: Math.min(100, Math.round((xp / 150) * 100)) };
+    }
+
+    function awardXP(points, reason = '') {
+      const oldRank = getRankDetails(state.xp).title;
+      state.xp += points;
+      state.streak += 1;
+      const newRank = getRankDetails(state.xp).title;
+
+      if (oldRank !== newRank) {
+        playSound('levelup');
+        showToast(`🎉 Жаңа дәреже: ${newRank}! (+${points} XP)`, 'gold');
+      } else {
+        playSound('success');
+        if (reason) showToast(`+${points} XP • ${reason}`, 'success');
+      }
+      saveState();
+      updateHUD();
+    }
+
+    function breakStreak() {
+      state.streak = 0;
+      saveState();
+      updateHUD();
+      playSound('error');
+    }
+
+    function updateHUD() {
+      const rank = getRankDetails(state.xp);
+      document.getElementById('hudRankIcon').textContent = rank.icon;
+      document.getElementById('hudRankTitle').textContent = rank.title;
+      document.getElementById('hudXpText').textContent = `${state.xp} XP`;
+      document.getElementById('hudXpBar').style.width = `${rank.pct}%`;
+      document.getElementById('hudStreakText').textContent = state.streak;
+    }
+
+    function resetAllProgress() {
+      playSound('click');
+      localStorage.removeItem(STORAGE_KEY);
+      state = JSON.parse(JSON.stringify(defaultState));
+      saveState();
+      updateHUD();
+      updateSoundUI();
+      switchTab('game1');
+      renderGame1();
+      renderGame2();
+      renderGame3();
+      renderModule4();
+      showToast('Барлық прогресс нөлден қайта басталды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. TABS & MODALS
+    // -----------------------------------------------------------------------
+    function switchTab(tabId) {
+      playSound('click');
+      state.activeTab = tabId;
+      saveState();
+
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      const activeSec = document.getElementById(`section-${tabId}`);
+      if (activeSec) activeSec.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-tab') === tabId;
+        btn.className = isCurrent
+          ? 'nav-tab shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/25'
+          : 'nav-tab shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800';
+      });
+    }
+
+    function openRefModal() {
+      playSound('click');
+      document.getElementById('refModal').classList.remove('hidden');
+    }
+
+    function closeRefModal() {
+      playSound('click');
+      document.getElementById('refModal').classList.add('hidden');
+    }
+
+    function openCertModal() {
+      playSound('levelup');
+      const rank = getRankDetails(state.xp);
+      const quizCount = Object.keys(state.g3Answers).filter(k => {
+        const q = G3_QUESTIONS.find(item => item.id === k);
+        return q && state.g3Answers[k] === q.correct;
+      }).length;
+
+      document.getElementById('labStudentName').value = state.studentName || '';
+      document.getElementById('certDisplayStudent').textContent = state.studentName.trim() || 'Зертхана Қатысушысы';
+      document.getElementById('certDisplayRank').textContent = rank.title;
+      document.getElementById('certDisplayXp').textContent = `${state.xp} XP`;
+      document.getElementById('certDisplayQuiz').textContent = `${quizCount} / 10`;
+      document.getElementById('certModal').classList.remove('hidden');
+    }
+
+    function closeCertModal() {
+      playSound('click');
+      document.getElementById('certModal').classList.add('hidden');
+    }
+
+    function updateStudentCertName(val) {
+      state.studentName = val;
+      saveState();
+      document.getElementById('certDisplayStudent').textContent = val.trim() || 'Зертхана Қатысушысы';
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. GAME 1: Құрылғы & Өлшем сәйкестендіру
+    // -----------------------------------------------------------------------
+    const G1_DEVICES = [
+      { id: 'cpu', name: 'ПРОЦЕССОР', icon: '⚙️', func: 'Есептеулерді орындайды және командаларды басқарады' },
+      { id: 'storage', name: 'САҚТАУ ҚҰРЫЛҒЫСЫ', icon: '💾', func: 'Ақпаратты ұзақ мерзімге сақтайды' },
+      { id: 'ram', name: 'ЖАДЫ', icon: '🧠', func: 'Бағдарламалар мен деректерді уақытша сақтайды' },
+      { id: 'monitor', name: 'МОНИТОР', icon: '🖥️', func: 'Ақпаратты көрнекі түрде көрсетеді' }
+    ];
+
+    const G1_SENSORS = [
+      { id: 'speed', desc: 'Жылдамдықты көрсететін құрылғы', measure: 'ЖЫЛДАМДЫҚ' },
+      { id: 'temp', desc: 'Температураны өлшейтін құрылғы', measure: 'ТЕМПЕРАТУРА' },
+      { id: 'sound', desc: 'Дыбыс деңгейін өлшейтін құрылғы', measure: 'ДЫБЫС ДЕҢГЕЙІ' },
+      { id: 'time', desc: 'Уақыт аралығын өлшейтін құрылғы', measure: 'УАҚЫТ' }
+    ];
+
+    const FREQ_SCALES = [
+      {
+        title: '1 Гц (10⁰ Гц) — Төмен жиіліктер',
+        desc: 'Секундына 1 тербеліс/цикл. Қарапайым құрылғылар: сағат, желдеткіш, динамик.',
+        color: 'text-emerald-300',
+        speed: '1.3s'
+      },
+      {
+        title: '10³ Гц (1 кГц) — Килогерц диапазоны',
+        desc: 'Секундына 1 000 цикл. Дыбыс сигналдары мен қарапайым электрондық генераторлар.',
+        color: 'text-cyan-300',
+        speed: '0.95s'
+      },
+      {
+        title: '10⁶ Гц (МГц) — Орташа жиіліктер (Мегагерц)',
+        desc: 'Секундына 1 миллион цикл. Радио, микроконтроллер, Wi-Fi құрылғылары.',
+        color: 'text-amber-300',
+        speed: '0.65s'
+      },
+      {
+        title: '10⁹ Гц (ГГц) — Жоғары жиіліктер (Гигагерц)',
+        desc: 'Секундына 1 миллиард цикл. Процессорлар, смартфондар, 5G байланыс жүйелері.',
+        color: 'text-violet-300',
+        speed: '0.35s'
+      }
+    ];
+
+    const G1_FREQ_GROUPS = [
+      {
+        id: 'fg_hz',
+        devices: 'Сағат, желдеткіш, динамик',
+        level: 'Төмен жиіліктер (1 Гц – 10³ Гц)',
+        options: ['Гц', 'МГц', 'ГГц'],
+        correct: 'Гц'
+      },
+      {
+        id: 'fg_mhz',
+        devices: 'Радио, микроконтроллер, Wi-Fi құрылғылары',
+        level: 'Орташа жиіліктер (10⁶ Гц)',
+        options: ['Гц', 'МГц', 'ГГц'],
+        correct: 'МГц'
+      },
+      {
+        id: 'fg_ghz',
+        devices: 'Процессорлар, смартфондар, 5G байланыс жүйелері',
+        level: 'Жоғары жиіліктер (10⁹ Гц)',
+        options: ['Гц', 'МГц', 'ГГц'],
+        correct: 'ГГц'
+      }
+    ];
+
+    let g1DevTargetsShuffled = [];
+    let g1SensorTargetsShuffled = [];
+
+    function renderGame1() {
+      if (g1DevTargetsShuffled.length === 0) {
+        g1DevTargetsShuffled = [...G1_DEVICES].sort(() => Math.random() - 0.5);
+      }
+      if (g1SensorTargetsShuffled.length === 0) {
+        g1SensorTargetsShuffled = [...G1_SENSORS].sort(() => Math.random() - 0.5);
+      }
+
+      // Part A: Devices
+      const devPool = document.getElementById('g1DevPool');
+      const devTargets = document.getElementById('g1DevTargets');
+      devPool.innerHTML = '';
+      devTargets.innerHTML = '';
+
+      G1_DEVICES.forEach(d => {
+        const done = state.g1MatchedDevs.includes(d.id);
+        const sel = state.g1SelDev === d.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = done;
+        btn.onclick = () => {
+          playSound('click');
+          state.g1SelDev = state.g1SelDev === d.id ? null : d.id;
+          saveState();
+          renderGame1();
+        };
+        btn.className = `w-full p-3 rounded-xl border text-left text-xs sm:text-sm font-extrabold transition flex items-center justify-between ${
+          done
+            ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200 cursor-default'
+            : sel
+              ? 'bg-cyan-500/20 border-cyan-400 text-white cursor-pointer'
+              : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-white cursor-pointer'
+        }`;
+        btn.innerHTML = `<span>${d.icon} ${d.name}</span><span class="text-xs">${done ? '✓' : (sel ? 'Таңдалды' : 'Таңдау')}</span>`;
+        devPool.appendChild(btn);
+      });
+
+      g1DevTargetsShuffled.forEach(t => {
+        const done = state.g1MatchedDevs.includes(t.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = done;
+        btn.onclick = () => {
+          if (!state.g1SelDev) {
+            showToast('Алдымен сол жақтан құрылғыны таңдаңыз', 'info');
+            return;
+          }
+          if (state.g1SelDev === t.id) {
+            state.g1MatchedDevs.push(t.id);
+            state.g1SelDev = null;
+            saveState();
+            awardXP(15, `«${t.name}» қызметі табылды`);
+            renderGame1();
+          } else {
+            breakStreak();
+            showToast('Сәйкес келмеді! Құрылғының қызметін қайта тексеріңіз.', 'error');
+          }
+        };
+        btn.className = `w-full p-3 rounded-xl border text-left text-xs sm:text-sm font-semibold transition ${
+          done
+            ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-100 cursor-default'
+            : 'bg-slate-900 hover:bg-slate-800 border-slate-700 hover:border-emerald-400 text-slate-200 cursor-pointer'
+        }`;
+        btn.innerHTML = `<div>${t.func}</div>${done ? `<div class="text-xs font-extrabold text-emerald-400 mt-1">✓ ${t.name}</div>` : ''}`;
+        devTargets.appendChild(btn);
+      });
+
+      document.getElementById('g1PartAStatus').textContent = `Табылды: ${state.g1MatchedDevs.length} / 4`;
+
+      // Part B: Sensors
+      const sensorPool = document.getElementById('g1SensorPool');
+      const sensorTargets = document.getElementById('g1SensorTargets');
+      sensorPool.innerHTML = '';
+      sensorTargets.innerHTML = '';
+
+      G1_SENSORS.forEach(s => {
+        const done = state.g1MatchedSensors.includes(s.id);
+        const sel = state.g1SelSensor === s.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = done;
+        btn.onclick = () => {
+          playSound('click');
+          state.g1SelSensor = state.g1SelSensor === s.id ? null : s.id;
+          saveState();
+          renderGame1();
+        };
+        btn.className = `w-full p-3 rounded-xl border text-left text-xs sm:text-sm font-bold transition flex items-center justify-between gap-2 ${
+          done
+            ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200 cursor-default'
+            : sel
+              ? 'bg-amber-500/20 border-amber-400 text-white cursor-pointer'
+              : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200 cursor-pointer'
+        }`;
+        btn.innerHTML = `<span>${s.desc}</span><span class="text-xs shrink-0">${done ? '✓' : (sel ? 'Таңдалды' : 'Таңдау')}</span>`;
+        sensorPool.appendChild(btn);
+      });
+
+      g1SensorTargetsShuffled.forEach(st => {
+        const done = state.g1MatchedSensors.includes(st.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = done;
+        btn.onclick = () => {
+          if (!state.g1SelSensor) {
+            showToast('Алдымен сол жақтан құрылғы сипаттамасын таңдаңыз', 'info');
+            return;
+          }
+          if (state.g1SelSensor === st.id) {
+            state.g1MatchedSensors.push(st.id);
+            state.g1SelSensor = null;
+            saveState();
+            awardXP(15, `«${st.measure}» шамасы жұптастырылды`);
+            renderGame1();
+          } else {
+            breakStreak();
+            showToast('Қате жұп! Құрылғы не өлшейтінін ойланыңыз.', 'error');
+          }
+        };
+        btn.className = `w-full p-3 rounded-xl border text-left text-xs sm:text-sm font-extrabold transition ${
+          done
+            ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300 cursor-default'
+            : 'bg-slate-900 hover:bg-slate-800 border-slate-700 hover:border-violet-400 text-violet-200 cursor-pointer'
+        }`;
+        btn.innerHTML = `<div>📏 ${st.measure}</div>${done ? `<div class="text-xs font-normal text-emerald-200 mt-0.5">✓ ${st.desc}</div>` : ''}`;
+        sensorTargets.appendChild(btn);
+      });
+
+      document.getElementById('g1PartBStatus').textContent = `Жұптастырылды: ${state.g1MatchedSensors.length} / 4`;
+
+      // Part C: Frequency Spectrum & Matcher
+      selectFreqScale(state.selectedFreqScale, false);
+
+      const freqCardsEl = document.getElementById('g1FreqMatchCards');
+      freqCardsEl.innerHTML = '';
+      let freqCorrectCount = 0;
+
+      G1_FREQ_GROUPS.forEach(fg => {
+        const picked = state.g1FreqAnswers[fg.id];
+        const ok = picked === fg.correct;
+        if (ok) freqCorrectCount++;
+
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-2xl bg-slate-950/85 border border-slate-800 flex flex-col justify-between';
+
+        const btnsHtml = fg.options.map(opt => {
+          let cls = 'px-3.5 py-1.5 rounded-xl font-mono text-xs sm:text-sm font-extrabold border transition cursor-pointer ';
+          if (picked) {
+            if (opt === fg.correct) cls += 'bg-emerald-500 border-emerald-500 text-slate-950';
+            else if (opt === picked) cls += 'bg-rose-500 border-rose-500 text-white';
+            else cls += 'bg-slate-900 border-slate-800 text-slate-500';
+          } else {
+            cls += 'bg-slate-900 hover:bg-slate-800 border-slate-700 hover:border-cyan-400 text-white';
+          }
+          return `<button type="button" onclick="answerG1Freq('${fg.id}', '${opt}')" class="${cls}">${opt}</button>`;
+        }).join('');
+
+        card.innerHTML = `
+          <div>
+            <div class="text-xs font-bold text-slate-400">${fg.level}</div>
+            <div class="text-sm sm:text-base font-extrabold text-white mt-1">${fg.devices}</div>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
+            <div class="flex gap-2">${btnsHtml}</div>
+            ${picked ? `<span class="text-xs font-extrabold ${ok ? 'text-emerald-400' : 'text-rose-400'}">${ok ? '✓ Дұрыс' : '✕ Қате'}</span>` : ''}
+          </div>
+        `;
+        freqCardsEl.appendChild(card);
+      });
+
+      document.getElementById('g1FreqScoreBadge').textContent = `Жиілік сәйкестігі: ${freqCorrectCount} / 3`;
+    }
+
+    function selectFreqScale(idx, withSound = true) {
+      if (withSound) playSound('click');
+      state.selectedFreqScale = idx;
+      saveState();
+
+      document.querySelectorAll('.freq-scale-btn').forEach((btn, i) => {
+        btn.className = i === idx
+          ? 'freq-scale-btn p-3 rounded-xl border-2 border-cyan-400 bg-cyan-500/15 text-left transition cursor-pointer'
+          : 'freq-scale-btn p-3 rounded-xl border border-slate-800 bg-slate-900 hover:bg-slate-800 text-left transition cursor-pointer';
+      });
+
+      const info = FREQ_SCALES[idx];
+      const titleEl = document.getElementById('freqScaleTitle');
+      titleEl.textContent = info.title;
+      titleEl.className = `text-sm font-extrabold ${info.color}`;
+      document.getElementById('freqScaleDesc').textContent = info.desc;
+
+      document.querySelectorAll('#freqWaveVisualizer .wave-bar').forEach((bar, bIdx) => {
+        bar.style.animationDuration = `${parseFloat(info.speed) + (bIdx % 2) * 0.18}s`;
+      });
+    }
+
+    function answerG1Freq(fgId, opt) {
+      const obj = G1_FREQ_GROUPS.find(x => x.id === fgId);
+      if (!obj) return;
+      const prev = state.g1FreqAnswers[fgId];
+      state.g1FreqAnswers[fgId] = opt;
+      saveState();
+
+      if (opt === obj.correct) {
+        if (prev !== obj.correct) {
+          awardXP(15, `«${obj.correct}» жиілік диапазоны дұрыс`);
+        } else {
+          playSound('click');
+        }
+      } else {
+        breakStreak();
+      }
+      renderGame1();
+    }
+
+    function resetGame1() {
+      playSound('click');
+      state.g1SelDev = null;
+      state.g1MatchedDevs = [];
+      state.g1SelSensor = null;
+      state.g1MatchedSensors = [];
+      state.g1FreqAnswers = {};
+      g1DevTargetsShuffled = [...G1_DEVICES].sort(() => Math.random() - 0.5);
+      g1SensorTargetsShuffled = [...G1_SENSORS].sort(() => Math.random() - 0.5);
+      saveState();
+      renderGame1();
+      showToast('1-ойын қайта басталды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. GAME 2: Ақпарат бірліктері & Қате тап
+    // -----------------------------------------------------------------------
+    const INFO_UNITS = [
+      { id: 'bit', label: 'бит', sub: 'Ең кіші ақпарат бірлігі' },
+      { id: 'byte', label: 'байт', sub: '1 байт = 8 бит' },
+      { id: 'kb', label: 'КБ', sub: '1 КБ = 1024 байт' },
+      { id: 'mb', label: 'МБ', sub: '1 МБ = 1024 КБ' },
+      { id: 'gb', label: 'ГБ', sub: '1 ГБ = 1024 МБ' },
+      { id: 'tb', label: 'ТБ', sub: '1 ТБ = 1024 ГБ' }
+    ];
+
+    const CALC_CHALLENGES = [
+      {
+        id: 'c1',
+        question: '2 ГБ неше МБ болады? (Екілік есептеу бойынша)',
+        hint: '1 ГБ = 1024 МБ → 2 × 1024 МБ',
+        options: ['2000 МБ', '2048 МБ', '1024 МБ'],
+        correct: '2048 МБ'
+      },
+      {
+        id: 'c2',
+        question: '2 байт неше бит болады?',
+        hint: '1 байт = 8 бит → 2 × 8 бит',
+        options: ['16 бит', '10 бит', '20 бит'],
+        correct: '16 бит'
+      },
+      {
+        id: 'c3',
+        question: '3 КБ неше байт болады?',
+        hint: '1 КБ = 1024 байт → 3 × 1024 байт',
+        options: ['3000 байт', '3072 байт', '324 байт'],
+        correct: '3072 байт'
+      },
+      {
+        id: 'c4',
+        question: '1 ТБ неше ГБ болады?',
+        hint: 'Ақпарат көлемі 1024 еселікпен өседі',
+        options: ['1000 ГБ', '1024 ГБ', '512 ГБ'],
+        correct: '1024 ГБ'
+      }
+    ];
+
+    let g2LadderPoolShuffled = [];
+
+    function renderGame2() {
+      if (g2LadderPoolShuffled.length === 0) {
+        g2LadderPoolShuffled = [...INFO_UNITS].sort(() => Math.random() - 0.5);
+      }
+
+      // Part A: Ladder
+      const poolEl = document.getElementById('g2LadderPool');
+      const slotsEl = document.getElementById('g2LadderSlots');
+      poolEl.innerHTML = '';
+      slotsEl.innerHTML = '';
+
+      g2LadderPoolShuffled.forEach(u => {
+        const used = state.g2LadderPicked.includes(u.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = used || state.g2LadderSolved;
+        btn.onclick = () => {
+          playSound('click');
+          state.g2LadderPicked.push(u.id);
+          saveState();
+          renderGame2();
+        };
+        btn.className = used
+          ? 'px-4 py-2 rounded-xl bg-slate-800/40 text-slate-600 font-mono text-xs sm:text-sm font-extrabold border border-slate-800 cursor-not-allowed'
+          : 'px-4 py-2 rounded-xl bg-slate-900 hover:bg-cyan-500/20 text-white hover:text-cyan-200 font-mono text-xs sm:text-sm font-extrabold border border-slate-700 hover:border-cyan-400 transition cursor-pointer';
+        btn.textContent = u.label;
+        poolEl.appendChild(btn);
+      });
+
+      for (let i = 0; i < INFO_UNITS.length; i++) {
+        const uid = state.g2LadderPicked[i];
+        const uObj = INFO_UNITS.find(x => x.id === uid);
+        const card = document.createElement('div');
+        card.className = uObj
+          ? 'p-3 rounded-2xl bg-slate-900 border-2 border-cyan-400/70 text-center'
+          : 'p-3 rounded-2xl bg-slate-950/60 border-2 border-dashed border-slate-800 text-center min-h-[76px] flex flex-col justify-center';
+
+        if (uObj) {
+          card.innerHTML = `
+            <div class="text-[11px] font-mono text-cyan-400 font-bold">${i + 1}-баспалдақ</div>
+            <div class="font-mono text-base sm:text-lg font-extrabold text-white mt-0.5">${uObj.label}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${uObj.sub}</div>
+          `;
+        } else {
+          card.innerHTML = `<div class="text-xs font-mono text-slate-600">${i + 1}-орын</div>`;
+        }
+        slotsEl.appendChild(card);
+      }
+
+      // Part B: Fast Calculations
+      const calcEl = document.getElementById('g2CalcContainer');
+      calcEl.innerHTML = '';
+      let calcSolved = 0;
+
+      CALC_CHALLENGES.forEach(c => {
+        const picked = state.g2CalcAnswers[c.id];
+        const ok = picked === c.correct;
+        if (ok) calcSolved++;
+
+        const box = document.createElement('div');
+        box.className = 'p-4 rounded-2xl bg-slate-950/85 border border-slate-800 flex flex-col justify-between';
+
+        const optsHtml = c.options.map(opt => {
+          let cls = 'px-3.5 py-2 rounded-xl font-mono text-xs sm:text-sm font-extrabold border transition cursor-pointer ';
+          if (picked) {
+            if (opt === c.correct) cls += 'bg-emerald-500 border-emerald-500 text-slate-950';
+            else if (opt === picked) cls += 'bg-rose-500 border-rose-500 text-white';
+            else cls += 'bg-slate-900 border-slate-800 text-slate-500';
+          } else {
+            cls += 'bg-slate-900 hover:bg-slate-800 border-slate-700 hover:border-cyan-400 text-white';
+          }
+          return `<button type="button" onclick="answerG2Calc('${c.id}', '${opt}')" class="${cls}">${opt}</button>`;
+        }).join('');
+
+        box.innerHTML = `
+          <div>
+            <div class="text-sm font-extrabold text-white">${c.question}</div>
+            <div class="text-xs font-mono text-slate-400 mt-1">Кеңес: ${c.hint}</div>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">${optsHtml}</div>
+        `;
+        calcEl.appendChild(box);
+      });
+
+      document.getElementById('g2CalcScoreBadge').textContent = `Есептер: ${calcSolved} / 4`;
+    }
+
+    function undoG2Ladder() {
+      if (state.g2LadderSolved || state.g2LadderPicked.length === 0) return;
+      playSound('click');
+      state.g2LadderPicked.pop();
+      document.getElementById('g2LadderFeedback').classList.add('hidden');
+      saveState();
+      renderGame2();
+    }
+
+    function checkG2Ladder() {
+      const fb = document.getElementById('g2LadderFeedback');
+      fb.classList.remove('hidden');
+
+      if (state.g2LadderPicked.length < INFO_UNITS.length) {
+        playSound('error');
+        fb.className = 'mt-3 p-4 rounded-2xl text-xs sm:text-sm font-medium border bg-amber-500/15 border-amber-400 text-amber-200';
+        fb.textContent = '⚠️ Барлық 6 ақпарат бірлігін ретімен орналастырыңыз.';
+        return;
+      }
+
+      const expected = INFO_UNITS.map(u => u.id);
+      const ok = expected.every((id, idx) => state.g2LadderPicked[idx] === id);
+
+      if (ok) {
+        fb.className = 'mt-3 p-4 rounded-2xl text-xs sm:text-sm font-medium border bg-emerald-500/15 border-emerald-400 text-emerald-100';
+        fb.innerHTML = '✅ Керемет! Ақпарат бірліктері баспалдағы дұрыс құрылды: <strong>бит → байт (8 бит) → КБ (1024) → МБ (1024) → ГБ (1024) → ТБ (1024)</strong>.';
+        if (!state.g2LadderSolved) {
+          state.g2LadderSolved = true;
+          saveState();
+          awardXP(35, 'Ақпарат бірліктері баспалдағы дұрыс құрылды');
+          renderGame2();
+        } else {
+          playSound('success');
+        }
+      } else {
+        breakStreak();
+        fb.className = 'mt-3 p-4 rounded-2xl text-xs sm:text-sm font-medium border bg-rose-500/15 border-rose-400 text-rose-100';
+        fb.innerHTML = '❌ Реттілік қате. Ең кіші бірлік — <strong>бит</strong>, одан кейін <strong>байт → КБ → МБ → ГБ → ТБ</strong>.';
+      }
+    }
+
+    function answerG2Calc(calcId, opt) {
+      const obj = CALC_CHALLENGES.find(x => x.id === calcId);
+      if (!obj) return;
+      const prev = state.g2CalcAnswers[calcId];
+      state.g2CalcAnswers[calcId] = opt;
+      saveState();
+
+      if (opt === obj.correct) {
+        if (prev !== obj.correct) {
+          awardXP(15, `${obj.correct} — дұрыс есептелді`);
+        } else {
+          playSound('click');
+        }
+      } else {
+        breakStreak();
+      }
+      renderGame2();
+    }
+
+    function checkErrorDetective() {
+      const s1 = document.getElementById('detectiveStep1').value;
+      const s2 = document.getElementById('detectiveStep2').value;
+      const s3 = document.getElementById('detectiveStep3').value;
+
+      const fb = document.getElementById('detectiveFeedback');
+      fb.classList.remove('hidden');
+
+      if (!s1 || !s2 || !s3) {
+        playSound('error');
+        fb.className = 'mt-3 p-4 rounded-2xl text-xs sm:text-sm font-medium border bg-amber-500/15 border-amber-400 text-amber-200';
+        fb.textContent = '⚠️ Детектив талдауының барлық 3 бөлімін таңдаңыз.';
+        return;
+      }
+
+      if (s1 === 'dec10' && s2 === '4096' && s3 === 'bin2') {
+        fb.className = 'mt-3 p-4 rounded-2xl text-xs sm:text-sm font-medium border bg-emerald-500/15 border-emerald-400 text-emerald-100';
+        fb.innerHTML = '✅ Тамаша талдау! <strong>4000 МБ</strong> — 10 негізді жүйе бойынша қате есептелген. Компьютерлер 2 негізді жүйемен жұмыс істейтіндіктен (1024 еселік): <strong>4 ГБ = 4 × 1024 = 4096 МБ</strong>.';
+        if (!state.g2DetectiveSolved) {
+          state.g2DetectiveSolved = true;
+          saveState();
+          awardXP(40, '«Қате тап» детектив миссиясы орындалды');
+        } else {
+          playSound('success');
+        }
+      } else {
+        breakStreak();
+        fb.className = 'mt-3 p-4 rounded-2xl text-xs sm:text-sm font-medium border bg-rose-500/15 border-rose-400 text-rose-100';
+        fb.innerHTML = '❌ Қате бар. Есте сақтаңыз: 1 ГБ = 1024 МБ (2 негізді жүйе), сондықтан 4 × 1024 = <strong>4096 МБ</strong>.';
+      }
+    }
+
+    function resetGame2() {
+      playSound('click');
+      state.g2LadderPicked = [];
+      state.g2LadderSolved = false;
+      state.g2CalcAnswers = {};
+      state.g2DetectiveSolved = false;
+      g2LadderPoolShuffled = [...INFO_UNITS].sort(() => Math.random() - 0.5);
+      saveState();
+      document.getElementById('g2LadderFeedback').classList.add('hidden');
+      document.getElementById('detectiveFeedback').classList.add('hidden');
+      document.getElementById('detectiveStep1').value = '';
+      document.getElementById('detectiveStep2').value = '';
+      document.getElementById('detectiveStep3').value = '';
+      renderGame2();
+      showToast('2-ойын қайта басталды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. GAME 3: Өзіңді тексер (10-Question Blitz Quiz)
+    // -----------------------------------------------------------------------
+    const G3_QUESTIONS = [
+      {
+        id: 'q1',
+        tag: '3 СҰРАҚТЫҚ БЛИЦ • 1-СҰРАҚ (БІРЛІК)',
+        q: 'Төмендегі шаманың SI жүйесіндегі өлшем бірлігін таңдаңыз: ҰЗЫНДЫҚ.',
+        options: ['Метр (м)', 'Литр (л)', 'Герц (Гц)'],
+        correct: 'Метр (м)',
+        explain: 'SI халықаралық бірліктер жүйесінде ұзындықтың негізгі өлшем бірлігі — метр (м).'
+      },
+      {
+        id: 'q2',
+        tag: '3 СҰРАҚТЫҚ БЛИЦ • 2-СҰРАҚ (АУЫСТЫРУ)',
+        q: '2 км-ді метрге ауыстырыңыз:',
+        options: ['2000 м', '200 м', '2048 м'],
+        correct: '2000 м',
+        explain: '1 километр = 1000 метр (метрикалық 10 негізді жүйе), сондықтан 2 км = 2 × 1000 = 2000 м.'
+      },
+      {
+        id: 'q3',
+        tag: '3 СҰРАҚТЫҚ БЛИЦ • 3-СҰРАҚ (МАҒЫНА)',
+        q: 'Сенсор не өлшейді және қандай нәтиже береді?',
+        options: [
+          'Физикалық шамаларды (температура, жылдамдық, дыбыс, уақыт) өлшеп, сандық сигнал/мән береді',
+          'Тек экранның түсін өзгертеді',
+          'Тек мәтіндік құжаттарды басып шығарады'
+        ],
+        correct: 'Физикалық шамаларды (температура, жылдамдық, дыбыс, уақыт) өлшеп, сандық сигнал/мән береді',
+        explain: 'Сенсор қоршаған ортадағы физикалық шамаларды өлшейді және оларды өңдеуге болатын нақты сандық мән түрінде береді.'
+      },
+      {
+        id: 'q4',
+        tag: 'АҚПАРАТ БІРЛІКТЕРІ',
+        q: 'Ең кіші ақпарат бірлігі қалай аталады?',
+        options: ['бит', 'байт', 'КБ'],
+        correct: 'бит',
+        explain: 'Бит — ең кіші ақпарат бірлігі (0 немесе 1). Ал 8 бит = 1 байт.'
+      },
+      {
+        id: 'q5',
+        tag: 'ЕКІЛІК ЖҮЙЕ',
+        q: '1 КБ неше байтқа тең?',
+        options: ['1024 байт', '1000 байт', '8 байт'],
+        correct: '1024 байт',
+        explain: 'Компьютер 2 негізді жүйемен жұмыс істейді: 1 КБ = 1024 байт.'
+      },
+      {
+        id: 'q6',
+        tag: 'ЖИІЛІК ӨЛШЕМДЕРІ',
+        q: 'Процессорлар, смартфондар және 5G байланыс жүйелерінің жиілігі қай бірлікпен өлшенеді?',
+        options: ['ГГц (10⁹ Гц)', 'Гц (1 Гц)', 'байт'],
+        correct: 'ГГц (10⁹ Гц)',
+        explain: 'Жоғары жиіліктер (процессорлар, смартфондар, 5G) ГГц (гигагерц, 10⁹ Гц) бірлігімен өлшенеді.'
+      },
+      {
+        id: 'q7',
+        tag: 'ЖИІЛІК ӨЛШЕМДЕРІ',
+        q: '1 ГГц неше МГц-ке тең?',
+        options: ['1000 МГц', '1024 МГц', '8 МГц'],
+        correct: '1000 МГц',
+        explain: 'Жиілік бірліктері 10 дәрежесімен есептеледі: 1 ГГц = 1000 МГц.'
+      },
+      {
+        id: 'q8',
+        tag: 'ҚҰРЫЛҒЫНЫ ТАНЫ',
+        q: 'Бағдарламалар мен деректерді уақытша сақтайтын құрылғы қалай аталады?',
+        options: ['Жады (RAM)', 'Монитор', 'Сақтау құрылғысы'],
+        correct: 'Жады (RAM)',
+        explain: 'Жады бағдарламалар мен деректерді уақытша сақтайды, ал сақтау құрылғысы ақпаратты ұзақ мерзімге сақтайды.'
+      },
+      {
+        id: 'q9',
+        tag: 'СӘЙКЕСТЕНДІР',
+        q: 'Дыбыс деңгейін өлшейтін құрылғы қандай физикалық шаманы анықтайды?',
+        options: ['Дыбыс деңгейі', 'Температура', 'Уақыт'],
+        correct: 'Дыбыс деңгейі',
+        explain: 'Дыбыс деңгейін өлшейтін құрылғы (шу өлшегіш / микрофон сенсоры) дыбыс деңгейін өлшейді.'
+      },
+      {
+        id: 'q10',
+        tag: 'ҚАТЕ ТАП',
+        q: 'Неліктен 4 ГБ = 4096 МБ болады, ал 4000 МБ емес?',
+        options: [
+          'Себебі компьютерлер 2 негізді жүйемен жұмыс істейді және 1 ГБ = 1024 МБ',
+          'Себебі 1 ГБ = 100 МБ',
+          'Себебі жиілік 4 ГГц-ке тең'
+        ],
+        correct: 'Себебі компьютерлер 2 негізді жүйемен жұмыс істейді және 1 ГБ = 1024 МБ',
+        explain: 'Ақпарат көлемі 1024 еселікпен өседі: 4 × 1024 = 4096 МБ.'
+      }
+    ];
+
+    let blitz60Active = false;
+    let blitz60Seconds = 60;
+    let blitz60Interval = null;
+
+    function toggleBlitz60Timer() {
+      playSound('click');
+      blitz60Active = !blitz60Active;
+      const banner = document.getElementById('blitz60Banner');
+      const stateTxt = document.getElementById('blitz60StateText');
+
+      if (blitz60Active) {
+        stateTxt.textContent = 'Қосулы';
+        banner.classList.remove('hidden');
+        blitz60Seconds = 60;
+        updateBlitz60Clock();
+        clearInterval(blitz60Interval);
+        blitz60Interval = setInterval(() => {
+          if (blitz60Seconds > 0) {
+            blitz60Seconds -= 1;
+            updateBlitz60Clock();
+          } else {
+            clearInterval(blitz60Interval);
+            playSound('error');
+            showToast('⏰ 60 секундтық блиц уақыты аяқталды!', 'error');
+          }
+        }, 1000);
+      } else {
+        stateTxt.textContent = 'Өшірулі';
+        banner.classList.add('hidden');
+        clearInterval(blitz60Interval);
+      }
+    }
+
+    function updateBlitz60Clock() {
+      const m = String(Math.floor(blitz60Seconds / 60)).padStart(2, '0');
+      const s = String(blitz60Seconds % 60).padStart(2, '0');
+      document.getElementById('blitz60Clock').textContent = `${m}:${s}`;
+    }
+
+    function renderGame3() {
+      const listEl = document.getElementById('g3QuizList');
+      listEl.innerHTML = '';
+      let score = 0;
+
+      G3_QUESTIONS.forEach((item, idx) => {
+        const picked = state.g3Answers[item.id];
+        const ok = picked === item.correct;
+        if (ok) score++;
+
+        const card = document.createElement('div');
+        card.className = 'p-4 sm:p-5 rounded-2xl bg-slate-950/85 border border-slate-800';
+
+        const optsHtml = item.options.map(opt => {
+          let cls = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer text-left ';
+          if (picked) {
+            if (opt === item.correct) cls += 'bg-emerald-500 border-emerald-500 text-slate-950';
+            else if (opt === picked) cls += 'bg-rose-500 border-rose-500 text-white';
+            else cls += 'bg-slate-900 border-slate-800 text-slate-500';
+          } else {
+            cls += 'bg-slate-900 hover:bg-slate-800 border-slate-700 hover:border-amber-400 text-slate-200';
+          }
+          return `<button type="button" onclick="answerG3('${item.id}', '${opt.replace(/'/g, "\\'")}')" class="${cls}">${opt}</button>`;
+        }).join('');
+
+        const fbHtml = picked
+          ? `<div class="mt-3 p-3 rounded-xl text-xs sm:text-sm ${ok ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-500/35' : 'bg-rose-500/15 text-rose-200 border border-rose-500/35'}">
+               ${ok ? '✅ Дұрыс! ' : '💡 Түсіндірме: '}${item.explain}
+             </div>`
+          : '';
+
+        card.innerHTML = `
+          <div class="font-mono text-[11px] font-extrabold text-amber-400 mb-1">${idx + 1}/10 • ${item.tag}</div>
+          <div class="text-sm sm:text-base font-extrabold text-white mb-3">${item.q}</div>
+          <div class="flex flex-col sm:flex-row flex-wrap gap-2">${optsHtml}</div>
+          ${fbHtml}
+        `;
+        listEl.appendChild(card);
+      });
+
+      document.getElementById('g3ScoreText').textContent = score;
+    }
+
+    function answerG3(qId, opt) {
+      const qObj = G3_QUESTIONS.find(x => x.id === qId);
+      if (!qObj) return;
+      const prev = state.g3Answers[qId];
+      state.g3Answers[qId] = opt;
+      saveState();
+
+      if (opt === qObj.correct) {
+        if (prev !== qObj.correct) {
+          awardXP(15, 'Блиц-сұраққа дұрыс жауап');
+        } else {
+          playSound('click');
+        }
+      } else {
+        breakStreak();
+      }
+      renderGame3();
+    }
+
+    function resetGame3() {
+      playSound('click');
+      state.g3Answers = {};
+      saveState();
+      renderGame3();
+      showToast('Блиц-тест қайта басталды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. MODULE 4: Практикалық тапсырмалар (Maze, Exit Ticket, Formulas)
+    // -----------------------------------------------------------------------
+    const MAZE_CARDS = [
+      { id: 'm1', label: '1 бит (Ең кіші ақпарат бірлігі)' },
+      { id: 'm2', label: '1 байт (8 бит)' },
+      { id: 'm3', label: '1 КБ (1024 байт)' },
+      { id: 'm4', label: '1 ГБ (1024 МБ)' },
+      { id: 'm5', label: '1 МГц (10⁶ Гц — Wi-Fi / Радио)' },
+      { id: 'm6', label: '1 ГГц (10⁹ Гц — Процессор / 5G)' }
+    ];
+
+    const EXIT_TICKET_CARDS = [
+      {
+        title: 'Процессор параметрі: 3.6 ГГц',
+        badge: 'ЖИІЛІК (ГГц)',
+        desc: 'Ноутбук сипаттамасында «CPU: 3.6 ГГц» деп жазылған.',
+        correctDevice: 'cpu',
+        correctMeaning: 'cpu_ghz'
+      },
+      {
+        title: 'Жедел жады параметрі: 16 ГБ',
+        badge: 'АҚПАРАТ КӨЛЕМІ (ГБ)',
+        desc: 'Компьютер сипаттамасында «RAM: 16 ГБ» деп көрсетілген.',
+        correctDevice: 'ram',
+        correctMeaning: 'ram_gb'
+      },
+      {
+        title: 'Сақтау құрылғысы параметрі: 512 ГБ SSD',
+        badge: 'ҰЗАҚ МЕРЗІМДІ ЖАД (ГБ)',
+        desc: 'Жүйелік блок сипаттамасында «SSD: 512 ГБ» деп жазылған.',
+        correctDevice: 'storage',
+        correctMeaning: 'ssd_gb'
+      },
+      {
+        title: 'Монитор параметрі: 144 Гц',
+        badge: 'ЖАҢАРУ ЖИІЛІГІ (Гц)',
+        desc: 'Ойын мониторының қорабында «144 Гц» деп көрсетілген.',
+        correctDevice: 'monitor',
+        correctMeaning: 'mon_hz'
+      }
+    ];
+
+    let mazePoolShuffled = [];
+    let mazeSeconds = 240; // 4 minutes
+    let mazeInterval = null;
+
+    function updateMazeTimerUI() {
+      const m = String(Math.floor(mazeSeconds / 60)).padStart(2, '0');
+      const s = String(mazeSeconds % 60).padStart(2, '0');
+      document.getElementById('mazeTimerDisplay').textContent = `${m}:${s}`;
+    }
+
+    function startMazeTimer() {
+      playSound('click');
+      if (mazeInterval) return;
+      mazeInterval = setInterval(() => {
+        if (mazeSeconds > 0) {
+          mazeSeconds -= 1;
+          updateMazeTimerUI();
+        } else {
+          clearInterval(mazeInterval);
+          mazeInterval = null;
+          playSound('error');
+          showToast('⏰ 4 минут уақыт аяқталды!', 'error');
+        }
+      }, 1000);
+    }
+
+    function pauseMazeTimer() {
+      playSound('click');
+      clearInterval(mazeInterval);
+      mazeInterval = null;
+    }
+
+    function resetMazeTimer() {
+      playSound('click');
+      pauseMazeTimer();
+      mazeSeconds = 240;
+      updateMazeTimerUI();
+    }
+
+    function shuffleMazeCards() {
+      playSound('click');
+      state.mazeOrder = [];
+      state.mazeSolved = false;
+      mazePoolShuffled = [...MAZE_CARDS].sort(() => Math.random() - 0.5);
+      saveState();
+      document.getElementById('mazeFeedback').classList.add('hidden');
+      renderModule4();
+    }
+
+    function renderModule4() {
+      if (mazePoolShuffled.length === 0) {
+        mazePoolShuffled = [...MAZE_CARDS].sort(() => Math.random() - 0.5);
+      }
+
+      // Render Maze Pool
+      const poolEl = document.getElementById('mazePoolContainer');
+      const slotsEl = document.getElementById('mazeSlotsContainer');
+      poolEl.innerHTML = '';
+      slotsEl.innerHTML = '';
+
+      mazePoolShuffled.forEach(card => {
+        const used = state.mazeOrder.includes(card.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = used || state.mazeSolved;
+        btn.onclick = () => {
+          playSound('click');
+          state.mazeOrder.push(card.id);
+          saveState();
+          renderModule4();
+        };
+        btn.className = used
+          ? 'px-3 py-2 rounded-xl bg-slate-800/40 text-slate-600 text-xs font-bold border border-slate-800 cursor-not-allowed'
+          : 'px-3 py-2 rounded-xl bg-slate-900 hover:bg-cyan-500/20 text-slate-200 hover:text-cyan-200 text-xs font-bold border border-slate-700 hover:border-cyan-400 transition cursor-pointer';
+        btn.textContent = card.label;
+        poolEl.appendChild(btn);
+      });
+
+      for (let i = 0; i < MAZE_CARDS.length; i++) {
+        const cid = state.mazeOrder[i];
+        const cObj = MAZE_CARDS.find(x => x.id === cid);
+        const div = document.createElement('div');
+        div.className = cObj
+          ? 'p-3 rounded-xl bg-slate-900 border border-cyan-400/60 text-xs font-bold text-white flex items-center gap-2'
+          : 'p-3 rounded-xl bg-slate-950/60 border border-dashed border-slate-800 text-xs text-slate-600';
+
+        div.innerHTML = cObj
+          ? `<span class="w-5 h-5 rounded-full bg-cyan-500 text-slate-950 font-mono font-extrabold flex items-center justify-center shrink-0">${i + 1}</span><span>${cObj.label}</span>`
+          : `${i + 1}-қадам бос`;
+        slotsEl.appendChild(div);
+      }
+
+      // Render Exit Ticket Card
+      const ticket = EXIT_TICKET_CARDS[state.exitCardIndex % EXIT_TICKET_CARDS.length];
+      document.getElementById('exitTicketCardBox').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <span class="font-mono text-base sm:text-lg font-extrabold text-amber-300">${ticket.title}</span>
+          <span class="px-2.5 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 font-mono text-xs font-bold">${ticket.badge}</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-300">${ticket.desc}</p>
+      `;
+
+      updateMazeTimerUI();
+    }
+
+    function undoMazeStep() {
+      if (state.mazeSolved || state.mazeOrder.length === 0) return;
+      playSound('click');
+      state.mazeOrder.pop();
+      document.getElementById('mazeFeedback').classList.add('hidden');
+      saveState();
+      renderModule4();
+    }
+
+    function checkMazeOrder() {
+      const fb = document.getElementById('mazeFeedback');
+      fb.classList.remove('hidden');
+
+      if (state.mazeOrder.length < MAZE_CARDS.length) {
+        playSound('error');
+        fb.className = 'mt-3 p-3.5 rounded-xl text-xs sm:text-sm font-medium border bg-amber-500/15 border-amber-400 text-amber-200';
+        fb.textContent = '⚠️ Барлық 6 карточканы ретімен орналастырыңыз.';
+        return;
+      }
+
+      const expected = MAZE_CARDS.map(x => x.id);
+      const ok = expected.every((id, idx) => state.mazeOrder[idx] === id);
+
+      if (ok) {
+        fb.className = 'mt-3 p-3.5 rounded-xl text-xs sm:text-sm font-medium border bg-emerald-500/15 border-emerald-400 text-emerald-100';
+        fb.innerHTML = '✅ Өлшем лабиринті сәтті өтілді! Ең кіші ақпарат бірлігінен (1 бит) жоғары жиілікке (1 ГГц) дейін дұрыс реттелді.';
+        if (!state.mazeSolved) {
+          state.mazeSolved = true;
+          saveState();
+          awardXP(35, '«Өлшем лабиринті» 4 минут ішінде орындалды');
+          renderModule4();
+        } else {
+          playSound('success');
+        }
+      } else {
+        breakStreak();
+        fb.className = 'mt-3 p-3.5 rounded-xl text-xs sm:text-sm font-medium border bg-rose-500/15 border-rose-400 text-rose-100';
+        fb.innerHTML = '❌ Карточкалар реттілігінде қате бар. Алдымен ақпарат бірліктері (бит → байт → КБ → МБ/ГБ), содан кейін жиіліктер (МГц → ГГц) орналасады.';
+      }
+    }
+
+    function nextExitTicketCard() {
+      playSound('click');
+      state.exitCardIndex = (state.exitCardIndex + 1) % EXIT_TICKET_CARDS.length;
+      saveState();
+      document.getElementById('exitDeviceSelect').value = '';
+      document.getElementById('exitMeaningSelect').value = '';
+      document.getElementById('exitTicketFeedback').classList.add('hidden');
+      renderModule4();
+    }
+
+    function submitExitTicket() {
+      const ticket = EXIT_TICKET_CARDS[state.exitCardIndex % EXIT_TICKET_CARDS.length];
+      const devVal = document.getElementById('exitDeviceSelect').value;
+      const meanVal = document.getElementById('exitMeaningSelect').value;
+
+      const fb = document.getElementById('exitTicketFeedback');
+      fb.classList.remove('hidden');
+
+      if (!devVal || !meanVal) {
+        playSound('error');
+        fb.className = 'mt-3 p-4 rounded-2xl text-xs sm:text-sm font-medium border bg-amber-500/15 border-amber-400 text-amber-200';
+        fb.textContent = '⚠️ Құрылғыны және параметрдің мағынасын таңдаңыз.';
+        return;
+      }
+
+      if (devVal === ticket.correctDevice && meanVal === ticket.correctMeaning) {
+        fb.className = 'mt-3 p-4 rounded-2xl text-xs sm:text-sm font-medium border bg-emerald-500/15 border-emerald-400 text-emerald-100';
+        fb.innerHTML = `🎫 <strong>Шығу билеті қабылданды!</strong> Сіз «${ticket.title}» параметрін дұрыс оқып, мағынасын нақты түсіндірдіңіз.`;
+        if (!state.exitTicketSolved) {
+          state.exitTicketSolved = true;
+          saveState();
+          awardXP(35, 'Қорытынды миссия: Шығу билеті орындалды');
+        } else {
+          playSound('success');
+        }
+      } else {
+        breakStreak();
+        fb.className = 'mt-3 p-4 rounded-2xl text-xs sm:text-sm font-medium border bg-rose-500/15 border-rose-400 text-rose-100';
+        fb.innerHTML = '❌ Құрылғы немесе параметр мағынасы сәйкес келмеді. Өлшем бірлігіне (ГГц, ГБ, Гц) назар аударып қайта таңдаңыз.';
+      }
+    }
+
+    function checkSummaryFormulas() {
+      const v1 = Number(document.getElementById('fBlank1').value.trim());
+      const v2 = Number(document.getElementById('fBlank2').value.trim());
+      const v3 = Number(document.getElementById('fBlank3').value.trim());
+      const v4 = Number(document.getElementById('fBlank4').value.trim());
+
+      const fb = document.getElementById('formulaFeedback');
+      fb.classList.remove('hidden');
+
+      if (v1 === 8 && v2 === 1024 && v3 === 2048 && v4 === 1000) {
+        fb.className = 'mt-3 p-4 rounded-xl text-xs sm:text-sm font-medium border bg-emerald-500/15 border-emerald-400 text-emerald-100';
+        fb.innerHTML = '✅ Өте тамаша! Барлық формулалар дұрыс: <strong>1 байт = 8 бит</strong>, <strong>1 ГБ = 1024 МБ</strong>, <strong>2 ГБ = 2048 МБ</strong>, <strong>1 ГГц = 1000 МГц</strong>.';
+        if (!state.formulasSolved) {
+          state.formulasSolved = true;
+          saveState();
+          awardXP(30, 'Барлық қорытынды формулалар дұрыс');
+        } else {
+          playSound('success');
+        }
+      } else {
+        breakStreak();
+        fb.className = 'mt-3 p-4 rounded-xl text-xs sm:text-sm font-medium border bg-rose-500/15 border-rose-400 text-rose-100';
+        fb.innerHTML = '❌ Кейбір мәндер қате. Еске түсіріңіз: 1 байт = <strong>8</strong> бит, 1 ГБ = <strong>1024</strong> МБ, 2 ГБ = <strong>2048</strong> МБ, 1 ГГц = <strong>1000</strong> МГц.';
+      }
+    }
+
+    function resetModule4() {
+      playSound('click');
+      resetMazeTimer();
+      state.mazeOrder = [];
+      state.mazeSolved = false;
+      state.exitTicketSolved = false;
+      state.formulasSolved = false;
+      mazePoolShuffled = [...MAZE_CARDS].sort(() => Math.random() - 0.5);
+      saveState();
+
+      document.getElementById('mazeFeedback').classList.add('hidden');
+      document.getElementById('exitTicketFeedback').classList.add('hidden');
+      document.getElementById('formulaFeedback').classList.add('hidden');
+      document.getElementById('exitDeviceSelect').value = '';
+      document.getElementById('exitMeaningSelect').value = '';
+      ['fBlank1', 'fBlank2', 'fBlank3', 'fBlank4'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      renderModule4();
+      showToast('Практикалық тапсырмалар тазартылды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. INITIALIZATION
+    // -----------------------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      updateHUD();
+      updateSoundUI();
+      switchTab(state.activeTab || 'game1');
+      renderGame1();
+      renderGame2();
+      renderGame3();
+      renderModule4();
+    });
+  </script>
+</body>
+</html>

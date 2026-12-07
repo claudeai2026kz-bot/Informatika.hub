@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Процессорлар Лигасы — CPU сипаттамалары ойыны</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts supporting Cyrillic/Kazakh -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            arena: {
+              bg: '#0b1120',
+              card: '#131c31',
+              surface: '#1a2540',
+              cyan: '#38bdf8',
+              emerald: '#10b981',
+              gold: '#f59e0b',
+              violet: '#8b5cf6',
+              rose: '#f43f5e'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0b1120;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.14) 0%, transparent 38%),
+        radial-gradient(circle at 88% 15%, rgba(139, 92, 246, 0.16) 0%, transparent 40%),
+        radial-gradient(circle at 50% 92%, rgba(245, 158, 11, 0.08) 0%, transparent 45%),
+        linear-gradient(rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .glass-panel {
+      background: rgba(19, 28, 49, 0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 18px 40px rgba(2, 6, 23, 0.55);
+    }
+
+    .neon-border-cyan {
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.16);
+    }
+
+    .neon-border-gold {
+      border-color: rgba(245, 158, 11, 0.6);
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.16);
+    }
+
+    @keyframes packetSlide {
+      0% { left: 4%; opacity: 0.25; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { left: 88%; opacity: 0.25; }
+    }
+
+    .task-packet {
+      animation: packetSlide linear infinite;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #certificatePrintArea, #certificatePrintArea * {
+        visibility: visible;
+      }
+      #certificatePrintArea {
+        position: fixed;
+        inset: 0;
+        background: #0b1120 !important;
+        color: #ffffff !important;
+        padding: 32px;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-400 selection:text-slate-950">
+
+  <!-- Toast Banner Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP GAMIFICATION HUD                                                  -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/90 shadow-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+
+        <!-- Title & Emblem -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-sky-400 via-violet-500 to-amber-400 flex items-center justify-center shadow-lg shadow-sky-500/25 shrink-0">
+              <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <rect x="4" y="4" width="16" height="16" rx="3" />
+                <rect x="9" y="9" width="6" height="6" rx="1" />
+                <path stroke-linecap="round" d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="font-display text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-sky-300 to-amber-200 bg-clip-text text-transparent">
+                Процессорлар Лигасы — CPU сипаттамалары ойыны
+              </h1>
+              <p class="text-xs text-slate-400 hidden sm:block">
+                Жиілік (ГГц) • Ядро • Ағын • Кэш жады • Сценарийлік аукцион
+              </p>
+            </div>
+          </div>
+
+          <!-- Mobile Quick Buttons -->
+          <div class="flex lg:hidden items-center gap-1.5">
+            <button type="button" onclick="openTheoryDrawer()" class="p-2.5 rounded-xl bg-violet-500/20 border border-violet-400/40 text-violet-200 text-xs font-bold" title="Анықтамалық">
+              📘
+            </button>
+            <button type="button" onclick="toggleSound()" class="p-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold" title="Дыбыс">
+              <span id="soundIconMobile">🔊</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- HUD Meters & Controls -->
+        <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2 sm:gap-2.5">
+          <!-- Rank & XP Progress -->
+          <div class="flex items-center gap-2.5 bg-slate-900/95 border border-slate-700/80 rounded-2xl px-3.5 py-1.5 flex-1 sm:flex-initial min-w-[225px]">
+            <span id="hudRankIcon" class="text-xl">🌱</span>
+            <div class="flex-1">
+              <div class="flex items-center justify-between text-xs gap-2">
+                <span id="hudRankTitle" class="font-bold text-sky-300">Жаңадан бастаушы</span>
+                <span id="hudXpValue" class="font-mono font-extrabold text-amber-400">0 XP</span>
+              </div>
+              <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-1">
+                <div id="hudXpBar" class="h-full bg-gradient-to-r from-sky-400 via-violet-400 to-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Streak Multiplier -->
+          <div class="flex items-center gap-1.5 bg-amber-500/15 border border-amber-400/40 text-amber-200 rounded-2xl px-3 py-2 text-xs font-extrabold">
+            <span>🔥</span>
+            <span>Серия:</span>
+            <span id="hudStreak" class="font-mono text-amber-300">0</span>
+            <span id="hudMultiplier" class="ml-1 px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 font-mono text-[11px]">1.0x</span>
+          </div>
+
+          <!-- Desktop Action Controls -->
+          <div class="hidden lg:flex items-center gap-2">
+            <button type="button" onclick="openTheoryDrawer()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-violet-600/25 hover:bg-violet-600/35 text-violet-200 border border-violet-500/40 text-xs font-bold transition cursor-pointer">
+              <span>📘</span>
+              <span>Анықтамалық</span>
+            </button>
+            <button type="button" onclick="toggleSound()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer">
+              <span id="soundIconDesktop">🔊</span>
+              <span id="soundTextDesktop">Дыбыс</span>
+            </button>
+            <button type="button" onclick="resetAllProgress()" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 text-xs font-bold transition cursor-pointer">
+              ↺ Қайта бастау
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav aria-label="Негізгі ойын модульдері" class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center gap-2 overflow-x-auto pb-1">
+        <button type="button" data-tab="game1" onclick="switchTab('game1')" class="tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/25">
+          <span>📡</span>
+          <span>1-ойын: Сипаттамалар радары</span>
+        </button>
+        <button type="button" data-tab="game2" onclick="switchTab('game2')" class="tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">
+          <span>⚖️</span>
+          <span>2-ойын: Процессор Аукционы</span>
+        </button>
+        <button type="button" data-tab="game3" onclick="switchTab('game3')" class="tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">
+          <span>⚡</span>
+          <span>3-ойын: Лига Викторинасы</span>
+        </button>
+        <button type="button" data-tab="module4" onclick="switchTab('module4')" class="tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">
+          <span>🛠️</span>
+          <span>4. Практикалық тапсырмалар</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT WORKSPACE                                                -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: 1-ойын: Сипаттамалар радары (Match & Decode + Simulator)     -->
+    <!-- =================================================================== -->
+    <section id="section-game1" class="tab-section space-y-6">
+      <div class="glass-panel rounded-3xl p-5 sm:p-7">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-extrabold mb-2">
+              📡 1-ОЙЫН • MATCH & DECODE + LIVE SIMULATOR
+            </span>
+            <h2 class="font-display text-xl sm:text-2xl font-extrabold text-white">Сипаттамалар радары</h2>
+            <p class="text-sm text-slate-300 mt-1">
+              Процессордың өнімділігіне әсер ететін 4 негізгі сипаттаманы физикалық мағынасымен және мысалымен сәйкестендіріңіз, содан кейін Ядро мен Ағын симуляторын сынап көріңіз!
+            </p>
+          </div>
+          <button type="button" onclick="resetGame1()" class="self-start md:self-auto px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-bold transition cursor-pointer">
+            🔄 1-ойынды жаңарту
+          </button>
+        </div>
+
+        <!-- Part 1A: 4 Key CPU Specs Matching -->
+        <div class="mt-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <h3 class="text-base sm:text-lg font-extrabold text-white">
+              А бөлімі: 4 негізгі сипаттаманы мағынасымен және мысалымен сәйкестендір
+            </h3>
+            <span id="g1MatchProgress" class="text-xs font-mono font-bold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              Сәйкестендірілді: 0 / 4
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left: Spec Cards -->
+            <div class="lg:col-span-5 bg-slate-950/70 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-1">
+                1-қадам: Сипаттаманы таңдаңыз
+              </div>
+              <div id="g1SpecCards" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Right: Definition & Example Targets -->
+            <div class="lg:col-span-7 bg-slate-950/70 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">
+                2-қадам: Сәйкес физикалық мағына мен мысалды басыңыз
+              </div>
+              <div id="g1DefTargets" class="space-y-2.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Part 1B: Interactive Visual Core & Thread Simulator -->
+        <div class="mt-8 pt-6 border-t border-slate-800">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-5">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-violet-500/15 border border-violet-400/35 text-violet-300 text-xs font-bold mb-1">
+                ⚙️ ИНТЕРАКТИВТІ ЗЕРТХАНА
+              </span>
+              <h3 class="text-base sm:text-lg font-extrabold text-white">
+                Ә бөлімі: Ядро және Ағын (Threads) визуалды симуляторы
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-400">
+                Ядро санын (физикалық бөлім) және ағын режимін (виртуалдық жолдар) өзгертіп, тапсырма пакеттерінің өңделу жылдамдығын бақылаңыз.
+              </p>
+            </div>
+
+            <!-- Simulator Controls -->
+            <div class="flex flex-wrap items-center gap-3 bg-slate-950/80 border border-slate-800 p-3 rounded-2xl">
+              <div>
+                <div class="text-[11px] font-bold text-slate-400 mb-1">Ядро саны (Физикалық):</div>
+                <div class="flex items-center gap-1.5" id="simCoreBtns">
+                  <button type="button" onclick="setSimCores(2)" class="sim-core-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition cursor-pointer">2</button>
+                  <button type="button" onclick="setSimCores(4)" class="sim-core-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition cursor-pointer">4</button>
+                  <button type="button" onclick="setSimCores(6)" class="sim-core-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition cursor-pointer">6</button>
+                  <button type="button" onclick="setSimCores(8)" class="sim-core-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition cursor-pointer">8</button>
+                </div>
+              </div>
+
+              <div class="h-8 w-px bg-slate-800 hidden sm:block"></div>
+
+              <div>
+                <div class="text-[11px] font-bold text-slate-400 mb-1">Ағын (Виртуалдық жол):</div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="simThread1Btn" onclick="setSimThreadsMult(1)" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition cursor-pointer">1x (1 ағын/ядро)</button>
+                  <button type="button" id="simThread2Btn" onclick="setSimThreadsMult(2)" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition cursor-pointer">2x (2 ағын/ядро)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Telemetry Bar -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3">
+              <div class="text-xs text-slate-400">Физикалық ядро</div>
+              <div id="teleCores" class="font-mono text-lg sm:text-xl font-extrabold text-sky-400 mt-0.5">4 ядро</div>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3">
+              <div class="text-xs text-slate-400">Жалпы ағындар саны</div>
+              <div id="teleThreads" class="font-mono text-lg sm:text-xl font-extrabold text-violet-400 mt-0.5">8 ағын</div>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3">
+              <div class="text-xs text-slate-400">Өткізу қабілеті</div>
+              <div id="teleThroughput" class="font-mono text-lg sm:text-xl font-extrabold text-emerald-400 mt-0.5">8 тапсырма/цикл</div>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3">
+              <div class="text-xs text-slate-400">32 тапсырма уақыты</div>
+              <div id="teleEstTime" class="font-mono text-lg sm:text-xl font-extrabold text-amber-400 mt-0.5">4.0 сек</div>
+            </div>
+          </div>
+
+          <!-- Visual Cores & Lanes Grid -->
+          <div id="simCoresVisualGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3 bg-sky-500/10 border border-sky-400/30 rounded-2xl p-3.5 text-xs sm:text-sm text-sky-100">
+            <span id="simInsightText">
+              💡 <strong>Қорытынды:</strong> 4 физикалық ядро және 8 виртуалдық ағын бір мезетте 8 түрлі тапсырманы қатар өңдей алады.
+            </span>
+            <button type="button" onclick="claimSimulatorBonus()" id="simBonusBtn" class="px-3.5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs transition cursor-pointer shrink-0">
+              ⚡ Зертхана тәжірибесін тіркеу (+25 XP)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: 2-ойын: Процессор Аукционы (Сценарий бойынша таңдау)        -->
+    <!-- =================================================================== -->
+    <section id="section-game2" class="tab-section hidden space-y-6">
+      <div class="glass-panel rounded-3xl p-5 sm:p-7">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-extrabold mb-2">
+              ⚖️ 2-ОЙЫН • ПРОЦЕССОР АУКЦИОНЫ & «ДӘЛЕЛДЕ» МЕХАНИКАСЫ
+            </span>
+            <h2 class="font-display text-xl sm:text-2xl font-extrabold text-white">Процессор Аукционы: Сценарий айтады, кім жеңеді!</h2>
+            <p class="text-sm text-slate-300 mt-1">
+              «Бір ғана сан жеткіліксіз — сценарийді ескер!» Әр раундта тапсырманы оқып, ең тиімді процессорды таңдаңыз және таңдауыңызды <strong>2 негізгі дәлелмен</strong> қорғаңыз.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="auctionScoreBadge" class="px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200 font-mono text-xs sm:text-sm font-extrabold">
+              Раунд: 1 / 6
+            </span>
+            <button type="button" onclick="resetGame2()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer">
+              🔄 Басынан
+            </button>
+          </div>
+        </div>
+
+        <!-- Round Selector Pills -->
+        <div id="auctionRoundPills" class="mt-5 flex flex-wrap gap-2"></div>
+
+        <!-- Active Scenario Card -->
+        <div id="auctionScenarioBox" class="mt-5 bg-gradient-to-r from-slate-900 via-indigo-950/60 to-slate-900 border border-indigo-500/35 rounded-2xl p-5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Candidate Comparison Cards with Visual Bars -->
+        <div class="mt-5">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+            1-қадам: Кандидаттардың сипаттамаларын салыстырып, жеңімпазды таңдаңыз
+          </div>
+          <div id="auctionCandidatesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- "ДӘЛЕЛДЕ" (Prove with 2 Arguments) Section -->
+        <div class="mt-6 bg-slate-950/75 border border-slate-800 rounded-2xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+                2-қадам: «ДӘЛЕЛДЕ» — Таңдауыңның дұрыс екенін екі негізгі сипаттама арқылы көрсет
+              </span>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Төмендегі тұжырымдардан дәл <strong>2 дұрыс дәлелді</strong> белгілеңіз:
+              </p>
+            </div>
+            <span id="proveCounterBadge" class="font-mono text-xs font-bold px-3 py-1 rounded-full bg-slate-800 text-slate-300 self-start sm:self-auto">
+              Таңдалды: 0 / 2
+            </span>
+          </div>
+
+          <div id="auctionArgumentsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <button type="button" onclick="submitAuctionRound()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer">
+              🔨 Аукцион шешімін бекіту (+40 XP)
+            </button>
+            <button type="button" id="nextAuctionRoundBtn" onclick="nextAuctionRound()" class="hidden px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm transition cursor-pointer">
+              Келесі раунд →
+            </button>
+          </div>
+
+          <div id="auctionFeedbackBox" class="hidden mt-4 p-4 rounded-2xl text-sm font-medium border"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: 3-ойын: Лига Викторинасы (Жедел тексеру)                    -->
+    <!-- =================================================================== -->
+    <section id="section-game3" class="tab-section hidden space-y-6">
+      <div class="glass-panel rounded-3xl p-5 sm:p-7">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold mb-2">
+              ⚡ 3-ОЙЫН • ЛИГА ВИКТОРИНАСЫ (ЖЕДЕЛ ТЕКСЕРУ)
+            </span>
+            <h2 class="font-display text-xl sm:text-2xl font-extrabold text-white">Лига Викторинасы — 10 шешуші сұрақ</h2>
+            <p class="text-sm text-slate-300 mt-1">
+              Тактілік жиілік циклдері, ядро мен ағын айырмашылығы, кэш жадының рөлі және A/B/C кандидаттарын салыстыру бойынша біліміңізді сынаңыз!
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" id="quizTimerToggleBtn" onclick="toggleQuizTimerMode()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-bold transition cursor-pointer">
+              ⏱️ Таймер: <span id="quizTimerStateText">Өшірулі</span>
+            </button>
+            <div class="px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 font-mono text-xs sm:text-sm font-extrabold">
+              Ұпай: <span id="g3ScoreDisplay">0</span> / 10
+            </div>
+            <button type="button" onclick="resetGame3()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer">
+              🔄 Жаңарту
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Blitz Timer Banner -->
+        <div id="quizBlitzBanner" class="hidden mt-4 p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-bold text-amber-200">⚡ Блиц-режим белсенді! Барлық 10 сұраққа жауап беріп үлгеріңіз:</span>
+          <span id="quizBlitzClock" class="font-mono text-lg font-extrabold text-amber-300">02:30</span>
+        </div>
+
+        <div id="g3QuestionsContainer" class="mt-6 space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: 4. Практикалық тапсырмалар (Сыныппен жұмыс)                  -->
+    <!-- =================================================================== -->
+    <section id="section-module4" class="tab-section hidden space-y-6">
+      <div class="glass-panel rounded-3xl p-5 sm:p-7">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-400/35 text-violet-300 text-xs font-extrabold mb-2">
+              🛠️ 4-БӨЛІМ • СЫНЫППЕН ЖҰМЫС ЖӘНЕ ПРАКТИКА
+            </span>
+            <h2 class="font-display text-xl sm:text-2xl font-extrabold text-white">Практикалық тапсырмалар және Топтық рөлдік ойын</h2>
+            <p class="text-sm text-slate-300 mt-1">
+              Сыныпта «Процессор Аукционы» топтық ойынын өткізіңіз, негізгі сөйлемдерді толықтырыңыз, салыстыру кестесін толтырыңыз және «Лига Чемпионы» сертификатын алыңыз!
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openCertModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer">
+              🏆 Лига Чемпионы сертификаты
+            </button>
+            <button type="button" onclick="resetModule4()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer">
+              🔄 Тазалау
+            </button>
+          </div>
+        </div>
+
+        <!-- Task 1: Group Role-Play Game -->
+        <div class="mt-6 bg-gradient-to-br from-slate-900 via-slate-900 to-violet-950/50 border border-violet-500/35 rounded-2xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-white">
+                Тапсырма 4.1: «Процессор Аукционы» — Топтық рөлдік ойын
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+                Кездейсоқ тапсырыс беруші сценарийін генерациялап, 3 минут ішінде топпен ең тиімді процессорды қорғаңыз!
+              </p>
+            </div>
+            <button type="button" onclick="generateClientScenario()" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs sm:text-sm shadow transition cursor-pointer shrink-0">
+              🎲 Жаңа тапсырыс беруші
+            </button>
+          </div>
+
+          <!-- Random Client Card -->
+          <div id="clientScenarioCard" class="mt-4 bg-slate-950/90 border border-sky-400/40 rounded-2xl p-4">
+            <!-- Filled by JS -->
+          </div>
+
+          <!-- 3-Minute Countdown Timer -->
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3 bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Топтық талқылау таймері (3 минут):</div>
+              <div id="groupTimerDisplay" class="font-mono text-2xl font-extrabold text-amber-400">03:00</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="startGroupTimer()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition cursor-pointer">
+                ▶ Бастау
+              </button>
+              <button type="button" onclick="pauseGroupTimer()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition cursor-pointer">
+                ⏸ Кідірту
+              </button>
+              <button type="button" onclick="resetGroupTimer()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition cursor-pointer">
+                ↺ 03:00
+              </button>
+            </div>
+          </div>
+
+          <!-- 4-Step Checklist -->
+          <div class="mt-4 space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Қорғау қадамдары (белгілеңіз):</div>
+            <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-950/75 border border-slate-800 cursor-pointer text-xs sm:text-sm font-semibold text-slate-200">
+              <input type="checkbox" id="m4Step1" onchange="updateM4Checklist()" class="w-4 h-4 accent-sky-400" />
+              <span>1. Тапсырманы талда (тапсырыс берушінің негізгі мақсатын анықта)</span>
+            </label>
+            <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-950/75 border border-slate-800 cursor-pointer text-xs sm:text-sm font-semibold text-slate-200">
+              <input type="checkbox" id="m4Step2" onchange="updateM4Checklist()" class="w-4 h-4 accent-sky-400" />
+              <span>2. Сипаттамаларды салыстыр (A, B, C кандидаттарының ГГц, ядро, кэш мәндерін салыстыр)</span>
+            </label>
+            <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-950/75 border border-slate-800 cursor-pointer text-xs sm:text-sm font-semibold text-slate-200">
+              <input type="checkbox" id="m4Step3" onchange="updateM4Checklist()" class="w-4 h-4 accent-sky-400" />
+              <span>3. Екі дәлел келтір («Бір ғана сан жеткіліксіз» қағидасымен 2 дәлел таңда)</span>
+            </label>
+            <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-950/75 border border-slate-800 cursor-pointer text-xs sm:text-sm font-semibold text-slate-200">
+              <input type="checkbox" id="m4Step4" onchange="updateM4Checklist()" class="w-4 h-4 accent-sky-400" />
+              <span>4. Қорға (сынып алдында шешімді түсіндіріп, қорытынды жаса)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Task 2: Fill in the Blanks -->
+        <div class="mt-6 bg-slate-950/70 border border-slate-800 rounded-2xl p-5">
+          <h3 class="text-base sm:text-lg font-extrabold text-white mb-1">
+            Тапсырма 4.2: «Сөйлемді толықтыр»
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-400 mb-4">
+            Презентациядағы негізгі тұжырымдарды дұрыс терминдермен толықтырыңыз:
+          </p>
+
+          <div class="space-y-3 text-xs sm:text-sm text-slate-200">
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-wrap items-center gap-2">
+              <span>1. 1 ГГц — процессордың секундына</span>
+              <select id="m4Fill1" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-sky-400/50 text-sky-300 font-bold outline-none">
+                <option value="">-- таңдаңыз --</option>
+                <option value="1_billion">1 миллиард цикл</option>
+                <option value="1_million">1 миллион мегабайт</option>
+                <option value="1_thousand">1 мың ядро</option>
+              </select>
+              <span>орындайтынын сипаттайды.</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-wrap items-center gap-2">
+              <span>2. Ядро — физикалық бөлім, ал</span>
+              <select id="m4Fill2" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-sky-400/50 text-sky-300 font-bold outline-none">
+                <option value="">-- таңдаңыз --</option>
+                <option value="thread">ағын (виртуалдық жол)</option>
+                <option value="cache">кэш жады</option>
+                <option value="monitor">монитор</option>
+              </select>
+              <span>— ядро ішінде қатар жүретін тапсырма.</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-wrap items-center gap-2">
+              <span>3. Процессорға ең жақын орналасқан және жиі қолданылатын деректерді уақытша сақтайтын жад —</span>
+              <select id="m4Fill3" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-sky-400/50 text-sky-300 font-bold outline-none">
+                <option value="">-- таңдаңыз --</option>
+                <option value="cache">кэш жады</option>
+                <option value="ssd">сыртқы диск</option>
+                <option value="bus">қуат блогы</option>
+              </select>
+              <span>.</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-wrap items-center gap-2">
+              <span>4. Процессорды таңдағанда</span>
+              <select id="m4Fill4" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-sky-400/50 text-sky-300 font-bold outline-none">
+                <option value="">-- таңдаңыз --</option>
+                <option value="one_num">бір ғана сан жеткіліксіз — сценарийді ескеру керек</option>
+                <option value="only_ghz">тек жиілікке ғана қарау жеткілікті</option>
+                <option value="ignore_cache">кэш көлемін мүлде ескермеу керек</option>
+              </select>
+              <span>.</span>
+            </div>
+          </div>
+
+          <button type="button" onclick="checkM4Fills()" class="mt-4 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm transition cursor-pointer">
+            ✅ Сөйлемдерді тексеру (+30 XP)
+          </button>
+          <div id="m4FillFeedback" class="hidden mt-3 p-4 rounded-xl text-xs sm:text-sm font-medium border"></div>
+        </div>
+
+        <!-- Task 3: Comparison Table (Үнемділік, Қуаттылық, Тездік) -->
+        <div class="mt-6 bg-slate-950/70 border border-slate-800 rounded-2xl p-5">
+          <h3 class="text-base sm:text-lg font-extrabold text-white mb-1">
+            Тапсырма 4.3: «Салыстыру кестесін толтыр» (Үнемділік • Қуаттылық • Тездік)
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-400 mb-4">
+            Әр сценарийге сәйкес басым бағытты (Үнемділік, Қуаттылық, Тездік) және ең маңызды сипаттаманы таңдаңыз:
+          </p>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400">
+                  <th class="py-3 px-3">Сценарий</th>
+                  <th class="py-3 px-3">Басым бағыт</th>
+                  <th class="py-3 px-3">Шешуші сипаттама</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/80">
+                <tr>
+                  <td class="py-3 px-3 font-bold text-white">📘 Оқу және құжаттармен жұмыс</td>
+                  <td class="py-3 px-3">
+                    <select id="tblPrio1" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
+                      <option value="">-- Бағыт --</option>
+                      <option value="economy">Үнемділік</option>
+                      <option value="power">Қуаттылық</option>
+                      <option value="speed">Тездік</option>
+                    </select>
+                  </td>
+                  <td class="py-3 px-3">
+                    <select id="tblSpec1" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
+                      <option value="">-- Сипаттама --</option>
+                      <option value="efficient_stable">Энергия үнемділігі және тұрақтылық</option>
+                      <option value="many_cores">Көп ядро мен көп ағын</option>
+                      <option value="high_ghz">Жоғары тактілік жиілік (ГГц)</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-3 font-bold text-white">🎬 Көптапсырма және видео өңдеу</td>
+                  <td class="py-3 px-3">
+                    <select id="tblPrio2" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
+                      <option value="">-- Бағыт --</option>
+                      <option value="economy">Үнемділік</option>
+                      <option value="power">Қуаттылық</option>
+                      <option value="speed">Тездік</option>
+                    </select>
+                  </td>
+                  <td class="py-3 px-3">
+                    <select id="tblSpec2" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
+                      <option value="">-- Сипаттама --</option>
+                      <option value="efficient_stable">Энергия үнемділігі және тұрақтылық</option>
+                      <option value="many_cores">Көп ядро мен көп ағын</option>
+                      <option value="high_ghz">Жоғары тактілік жиілік (ГГц)</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-3 font-bold text-white">🎮 Ойындар және жылдам жауап беру</td>
+                  <td class="py-3 px-3">
+                    <select id="tblPrio3" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
+                      <option value="">-- Бағыт --</option>
+                      <option value="economy">Үнемділік</option>
+                      <option value="power">Қуаттылық</option>
+                      <option value="speed">Тездік</option>
+                    </select>
+                  </td>
+                  <td class="py-3 px-3">
+                    <select id="tblSpec3" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
+                      <option value="">-- Сипаттама --</option>
+                      <option value="efficient_stable">Энергия үнемділігі және тұрақтылық</option>
+                      <option value="many_cores">Көп ядро мен көп ағын</option>
+                      <option value="high_ghz">Жоғары тактілік жиілік (ГГц)</option>
+                    </select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <button type="button" onclick="checkM4Table()" class="mt-4 px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm transition cursor-pointer">
+            ✅ Кестені тексеру (+35 XP)
+          </button>
+          <div id="m4TableFeedback" class="hidden mt-3 p-4 rounded-xl text-xs sm:text-sm font-medium border"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-slate-950/90 border-t border-slate-800/80 text-slate-400 text-xs py-4 px-4 text-center">
+    Процессорлар Лигасы • «Процессор сипаттамалары — визуализация» презентациясы негізінде әзірленген
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- THEORY REFERENCE DRAWER MODAL ("Анықтамалық")                         -->
+  <!-- ===================================================================== -->
+  <div id="theoryDrawer" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeTheoryDrawer()">
+    <div class="glass-panel rounded-3xl max-w-3xl w-full max-h-[88vh] overflow-y-auto p-6 border border-sky-400/40">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-sky-400">📘 АНЫҚТАМАЛЫҚ</span>
+          <h3 class="font-display text-lg sm:text-xl font-extrabold text-white">Процессор сипаттамалары — қысқаша шолу</h3>
+        </div>
+        <button type="button" onclick="closeTheoryDrawer()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
+          ✕ Жабу
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
+        <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800">
+          <div class="font-extrabold text-sky-400 mb-1">01. Тактілік жиілік (ГГц)</div>
+          <p class="text-slate-300">Процессордың секундтағы цикл жиілігін сипаттайды. <strong>1 ГГц = секундына 1 миллиард цикл</strong>. Жоғары жиілік — көбірек цикл және жылдам жауап.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800">
+          <div class="font-extrabold text-violet-400 mb-1">02. Ядро (Физикалық бөлім)</div>
+          <p class="text-slate-300">Тапсырманы орындайтын негізгі жұмысшы, негізгі есептеулерді орындайтын физикалық орталық.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800">
+          <div class="font-extrabold text-emerald-400 mb-1">03. Ағын (Виртуалдық жол)</div>
+          <p class="text-slate-300">Ядроның бір уақытта өңдейтін жұмысы (ядро ішінде қатар жүретін виртуалдық жол). Көп ядро мен көп ағын бір мезетте көбірек істі жылдам орындайды.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800">
+          <div class="font-extrabold text-amber-400 mb-1">04. Кэш жады (МБ)</div>
+          <p class="text-slate-300">Процессорға ең жақын орналасқан өте жылдам уақытша жад. Жиі қолданылатын деректерді сақтап, қолжетімділікті жеделдетеді.</p>
+        </div>
+      </div>
+
+      <div class="mt-4 p-4 rounded-2xl bg-sky-500/10 border border-sky-400/30 text-xs sm:text-sm text-sky-100">
+        <strong>Алтын ереже:</strong> Бір ғана сан жеткіліксіз! Жиілікке ғана қарап жеңімпаз жариялама — <strong>Оқу</strong> (үнемділік), <strong>Көптапсырма</strong> (ядро/ағын/кэш) немесе <strong>Ойын</strong> (жоғары жиілік) сценарийін ескер.
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- "ЛИГА ЧЕМПИОНЫ" COMPLETION CERTIFICATE MODAL                          -->
+  <!-- ===================================================================== -->
+  <div id="certModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeCertModal()">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 border border-amber-400/50">
+      <div class="flex items-center justify-between mb-4">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">🏆 ҚОРЫТЫНДЫ СЕРТИФИКАТ</span>
+        <button type="button" onclick="closeCertModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold cursor-pointer">
+          ✕ Жабу
+        </button>
+      </div>
+
+      <div class="mb-4">
+        <label for="studentNameInput" class="block text-xs font-bold text-slate-300 mb-1.5">Оқушының аты-жөнін енгізіңіз:</label>
+        <input id="studentNameInput" type="text" oninput="updateCertName(this.value)" placeholder="Мысалы: Әлихан Серікұлы" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-semibold focus:border-amber-400 outline-none" />
+      </div>
+
+      <div id="certificatePrintArea" class="rounded-3xl p-6 sm:p-8 text-center bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950 border-2 border-amber-400 shadow-2xl">
+        <div class="text-4xl mb-2">🏆</div>
+        <div class="font-mono text-xs uppercase tracking-[0.2em] text-amber-400 font-extrabold">
+          ПРОЦЕССОРЛАР ЛИГАСЫ • СЕРТИФИКАТ
+        </div>
+        <h4 id="certStudentDisplay" class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-3">
+          Лига Қатысушысы
+        </h4>
+        <p class="text-xs sm:text-sm text-slate-300 max-w-md mx-auto mt-2">
+          «Процессор сипаттамалары: Жиілік (ГГц), Ядро, Ағын және Кэш жады» тақырыбын сәтті меңгеріп, сценарийлік талдау дағдыларын дәлелдеді.
+        </p>
+
+        <div class="mt-5 flex flex-wrap justify-center gap-3">
+          <div class="px-4 py-2 rounded-2xl bg-slate-900/90 border border-sky-400/40 text-xs">
+            <span class="text-slate-400 block">Дәреже</span>
+            <strong id="certRankDisplay" class="text-sky-300 font-extrabold">Жаңадан бастаушы</strong>
+          </div>
+          <div class="px-4 py-2 rounded-2xl bg-slate-900/90 border border-amber-400/40 text-xs">
+            <span class="text-slate-400 block">Жалпы ұпай</span>
+            <strong id="certXpDisplay" class="font-mono text-amber-300 font-extrabold">0 XP</strong>
+          </div>
+          <div class="px-4 py-2 rounded-2xl bg-slate-900/90 border border-emerald-400/40 text-xs">
+            <span class="text-slate-400 block">Викторина</span>
+            <strong id="certQuizDisplay" class="font-mono text-emerald-300 font-extrabold">0 / 10</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 flex justify-end gap-2.5">
+        <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer">
+          🖨️ Басып шығару / PDF сақтау
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. PERSISTENT STATE & INITIALIZATION
+    // -----------------------------------------------------------------------
+    const STORAGE_KEY = 'processor_league_state_v1';
+
+    const defaultState = {
+      xp: 0,
+      streak: 0,
+      soundEnabled: true,
+      activeTab: 'game1',
+      studentName: '',
+      // Game 1
+      g1SelectedSpec: null,
+      g1MatchedSpecs: [],
+      simCores: 4,
+      simThreadsMult: 2,
+      simBonusClaimed: false,
+      // Game 2 (6 Auction Rounds)
+      auctionCurrentRound: 0,
+      auctionCompletedRounds: [],
+      auctionPickedCandidate: null,
+      auctionPickedArgs: [],
+      // Game 3 (10 Quiz Questions)
+      g3Answers: {},
+      // Module 4
+      m4ClientIdx: 0,
+      m4Checklist: [false, false, false, false],
+      m4ChecklistBonus: false,
+      m4FillsSolved: false,
+      m4TableSolved: false
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return JSON.parse(JSON.stringify(defaultState));
+        return { ...JSON.parse(JSON.stringify(defaultState)), ...JSON.parse(saved) };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. WEB AUDIO API SOUND EFFECTS
+    // -----------------------------------------------------------------------
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!state.soundEnabled) return null;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playSound(type) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(560, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.05);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        } else if (type === 'success') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        } else if (type === 'gavel') {
+          // Auction gavel / coin chime
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+          osc.frequency.setValueAtTime(880, now + 0.11);
+          osc.frequency.setValueAtTime(1174.66, now + 0.2);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          osc.start(now);
+          osc.stop(now + 0.42);
+        } else if (type === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.linearRampToValueAtTime(150, now + 0.18);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }
+      } catch (e) {
+        // Ignore audio errors
+      }
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      updateSoundUI();
+      if (state.soundEnabled) {
+        playSound('click');
+        showToast('Дыбыс эффектілері қосылды', 'info');
+      } else {
+        showToast('Дыбыс эффектілері өшірілді', 'info');
+      }
+    }
+
+    function updateSoundUI() {
+      const icon = state.soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundIconMobile').textContent = icon;
+      document.getElementById('soundIconDesktop').textContent = icon;
+      document.getElementById('soundTextDesktop').textContent = state.soundEnabled ? 'Дыбыс' : 'Үнсіз';
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. TOASTS, RANKS, XP & STREAK MULTIPLIER
+    // -----------------------------------------------------------------------
+    function showToast(text, kind = 'info') {
+      const container = document.getElementById('toastContainer');
+      const div = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-400 text-emerald-100',
+        gold: 'bg-amber-950/95 border-amber-400 text-amber-100',
+        error: 'bg-rose-950/95 border-rose-400 text-rose-100',
+        info: 'bg-slate-900/95 border-sky-400 text-sky-100'
+      };
+      div.className = `pointer-events-auto border rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold shadow-2xl transition-all duration-300 ${colors[kind] || colors.info}`;
+      div.textContent = text;
+      container.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transform = 'translateY(8px)';
+        setTimeout(() => div.remove(), 300);
+      }, 3000);
+    }
+
+    function getRankInfo(xp) {
+      if (xp >= 380) {
+        return { title: 'Лига Чемпионы', icon: '👑', pct: 100 };
+      }
+      if (xp >= 240) {
+        return { title: 'Архитектор', icon: '🏛️', pct: Math.min(100, Math.round(((xp - 240) / 140) * 100)) };
+      }
+      if (xp >= 110) {
+        return { title: 'Техно-сарапшы', icon: '🛡️', pct: Math.min(100, Math.round(((xp - 110) / 130) * 100)) };
+      }
+      return { title: 'Жаңадан бастаушы', icon: '🌱', pct: Math.min(100, Math.round((xp / 110) * 100)) };
+    }
+
+    function getMultiplier(streak) {
+      if (streak >= 6) return 1.5;
+      if (streak >= 3) return 1.25;
+      return 1.0;
+    }
+
+    function awardXP(basePoints, label = '', soundType = 'success') {
+      const mult = getMultiplier(state.streak);
+      const earned = Math.round(basePoints * mult);
+      const oldTitle = getRankInfo(state.xp).title;
+
+      state.xp += earned;
+      state.streak += 1;
+
+      const newRank = getRankInfo(state.xp);
+      playSound(soundType);
+
+      if (oldTitle !== newRank.title) {
+        showToast(`🎉 Жаңа дәреже: ${newRank.title}! (+${earned} XP)`, 'gold');
+      } else if (label) {
+        showToast(`+${earned} XP (${mult}x) • ${label}`, 'success');
+      }
+
+      saveState();
+      updateHUD();
+    }
+
+    function breakStreak() {
+      state.streak = 0;
+      saveState();
+      updateHUD();
+      playSound('error');
+    }
+
+    function updateHUD() {
+      const rank = getRankInfo(state.xp);
+      const mult = getMultiplier(state.streak);
+      document.getElementById('hudRankIcon').textContent = rank.icon;
+      document.getElementById('hudRankTitle').textContent = rank.title;
+      document.getElementById('hudXpValue').textContent = `${state.xp} XP`;
+      document.getElementById('hudXpBar').style.width = `${rank.pct}%`;
+      document.getElementById('hudStreak').textContent = state.streak;
+      document.getElementById('hudMultiplier').textContent = `${mult.toFixed(mult === 1.25 ? 2 : 1)}x`;
+    }
+
+    function resetAllProgress() {
+      playSound('click');
+      localStorage.removeItem(STORAGE_KEY);
+      state = JSON.parse(JSON.stringify(defaultState));
+      saveState();
+      updateHUD();
+      updateSoundUI();
+      switchTab('game1');
+      renderGame1();
+      renderGame2();
+      renderGame3();
+      renderModule4();
+      showToast('Барлық нәтиже нөлден қайта басталды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. TABS & MODALS
+    // -----------------------------------------------------------------------
+    function switchTab(tabId) {
+      playSound('click');
+      state.activeTab = tabId;
+      saveState();
+
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      const activeEl = document.getElementById(`section-${tabId}`);
+      if (activeEl) activeEl.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-tab') === tabId;
+        btn.className = isCurrent
+          ? 'tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/25'
+          : 'tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800';
+      });
+    }
+
+    function openTheoryDrawer() {
+      playSound('click');
+      document.getElementById('theoryDrawer').classList.remove('hidden');
+    }
+
+    function closeTheoryDrawer() {
+      playSound('click');
+      document.getElementById('theoryDrawer').classList.add('hidden');
+    }
+
+    function openCertModal() {
+      playSound('gavel');
+      const rank = getRankInfo(state.xp);
+      const quizCorrect = Object.keys(state.g3Answers).filter(k => {
+        const q = G3_QUESTIONS.find(x => x.id === k);
+        return q && state.g3Answers[k] === q.correct;
+      }).length;
+
+      document.getElementById('studentNameInput').value = state.studentName || '';
+      document.getElementById('certStudentDisplay').textContent = state.studentName.trim() || 'Лига Қатысушысы';
+      document.getElementById('certRankDisplay').textContent = rank.title;
+      document.getElementById('certXpDisplay').textContent = `${state.xp} XP`;
+      document.getElementById('certQuizDisplay').textContent = `${quizCorrect} / 10`;
+      document.getElementById('certModal').classList.remove('hidden');
+    }
+
+    function closeCertModal() {
+      playSound('click');
+      document.getElementById('certModal').classList.add('hidden');
+    }
+
+    function updateCertName(val) {
+      state.studentName = val;
+      saveState();
+      document.getElementById('certStudentDisplay').textContent = val.trim() || 'Лига Қатысушысы';
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. GAME 1: Сипаттамалар радары (Match & Decode + Core/Thread Simulator)
+    // -----------------------------------------------------------------------
+    const G1_SPECS = [
+      {
+        id: 'freq',
+        code: '01',
+        name: 'Тактілік жиілік (ГГц)',
+        badgeColor: 'text-sky-400',
+        definition: 'Секундтағы цикл жиілігін сипаттайды. Жоғары жиілік — көбірек цикл.',
+        example: 'Мысал: 1 ГГц = секундына 1 миллиард цикл (мысалы: 3.20 ГГц — 4.50 ГГц).'
+      },
+      {
+        id: 'core',
+        code: '02',
+        name: 'Ядро саны (Физикалық бөлім)',
+        badgeColor: 'text-violet-400',
+        definition: 'Тапсырманы орындайтын негізгі жұмысшы, негізгі есептеулерді орындайтын физикалық орталық.',
+        example: 'Мысал: 4 ядро, 6 ядро немесе 8 ядро — бір мезетте бірнеше негізгі есептеуді жүргізеді.'
+      },
+      {
+        id: 'thread',
+        code: '03',
+        name: 'Ағындар / Threads (Виртуалдық жол)',
+        badgeColor: 'text-emerald-400',
+        definition: 'Ядроның бір уақытта өңдейтін жұмысы — ядро ішінде қатар жүретін виртуалдық жол.',
+        example: 'Мысал: Көп ядро мен көп ағын бір мезетте көбірек істі жылдам орындайды (мысалы: 8 ядро / 16 ағын).'
+      },
+      {
+        id: 'cache',
+        code: '04',
+        name: 'Кэш жады (МБ)',
+        badgeColor: 'text-amber-400',
+        definition: 'Процессорға ең жақын орналасқан өте жылдам жад; жиі қолданылатын деректерді уақытша сақтайды.',
+        example: 'Мысал: 8 МБ, 12 МБ немесе 18 МБ — деректерге қолжетімділікті едәуір жеделдетеді.'
+      }
+    ];
+
+    let g1ShuffledDefs = [];
+
+    function renderGame1() {
+      if (g1ShuffledDefs.length === 0) {
+        g1ShuffledDefs = [...G1_SPECS].sort(() => Math.random() - 0.5);
+      }
+
+      const specsEl = document.getElementById('g1SpecCards');
+      const defsEl = document.getElementById('g1DefTargets');
+      specsEl.innerHTML = '';
+      defsEl.innerHTML = '';
+
+      G1_SPECS.forEach(sp => {
+        const isMatched = state.g1MatchedSpecs.includes(sp.id);
+        const isSelected = state.g1SelectedSpec === sp.id;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isMatched;
+        btn.onclick = () => {
+          playSound('click');
+          state.g1SelectedSpec = state.g1SelectedSpec === sp.id ? null : sp.id;
+          saveState();
+          renderGame1();
+        };
+
+        let cls = 'w-full p-3.5 rounded-2xl border text-left transition flex items-center justify-between gap-2 ';
+        if (isMatched) {
+          cls += 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200 cursor-default';
+        } else if (isSelected) {
+          cls += 'bg-sky-500/20 border-sky-400 text-white shadow-lg shadow-sky-500/15 cursor-pointer';
+        } else {
+          cls += 'bg-slate-900 hover:bg-slate-800 border-slate-700/80 text-white cursor-pointer';
+        }
+
+        btn.className = cls;
+        btn.innerHTML = `
+          <div>
+            <span class="font-mono text-xs font-extrabold ${sp.badgeColor}">${sp.code}</span>
+            <div class="font-extrabold text-sm sm:text-base">${sp.name}</div>
+          </div>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${isMatched ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-300'}">
+            ${isMatched ? '✓ Табылды' : (isSelected ? 'Таңдалды' : 'Таңдау')}
+          </span>
+        `;
+        specsEl.appendChild(btn);
+      });
+
+      g1ShuffledDefs.forEach(defObj => {
+        const isMatched = state.g1MatchedSpecs.includes(defObj.id);
+        const targetBtn = document.createElement('button');
+        targetBtn.type = 'button';
+        targetBtn.disabled = isMatched;
+        targetBtn.onclick = () => attemptG1Match(defObj.id);
+
+        let cls = 'w-full p-3.5 rounded-2xl border text-left transition ';
+        if (isMatched) {
+          cls += 'bg-emerald-500/10 border-emerald-500/35 text-emerald-100 cursor-default';
+        } else {
+          cls += 'bg-slate-900 hover:bg-slate-800/95 border-slate-700/80 hover:border-amber-400/60 text-slate-200 cursor-pointer';
+        }
+
+        targetBtn.className = cls;
+        targetBtn.innerHTML = `
+          <div class="text-xs sm:text-sm font-bold">${defObj.definition}</div>
+          <div class="text-xs text-slate-400 mt-1 font-mono">${defObj.example}</div>
+          ${isMatched ? `<div class="mt-1.5 text-xs font-extrabold text-emerald-400">✓ ${defObj.name}</div>` : ''}
+        `;
+        defsEl.appendChild(targetBtn);
+      });
+
+      document.getElementById('g1MatchProgress').textContent = `Сәйкестендірілді: ${state.g1MatchedSpecs.length} / 4`;
+      renderCoreThreadSimulator();
+    }
+
+    function attemptG1Match(targetId) {
+      if (!state.g1SelectedSpec) {
+        showToast('Алдымен сол жақтан CPU сипаттамасын таңдаңыз', 'info');
+        return;
+      }
+
+      if (state.g1SelectedSpec === targetId) {
+        state.g1MatchedSpecs.push(targetId);
+        state.g1SelectedSpec = null;
+        saveState();
+        awardXP(20, 'Сипаттама дұрыс сәйкестендірілді');
+        renderGame1();
+      } else {
+        breakStreak();
+        showToast('Сәйкес келмеді! Сипаттаманың анықтамасын мұқият оқыңыз.', 'error');
+      }
+    }
+
+    function setSimCores(cores) {
+      playSound('click');
+      state.simCores = cores;
+      saveState();
+      renderCoreThreadSimulator();
+    }
+
+    function setSimThreadsMult(mult) {
+      playSound('click');
+      state.simThreadsMult = mult;
+      saveState();
+      renderCoreThreadSimulator();
+    }
+
+    function renderCoreThreadSimulator() {
+      const cores = state.simCores;
+      const mult = state.simThreadsMult;
+      const totalThreads = cores * mult;
+      const estSeconds = (32 / totalThreads).toFixed(1);
+
+      document.querySelectorAll('.sim-core-btn').forEach(btn => {
+        const val = Number(btn.textContent.trim());
+        btn.className = val === cores
+          ? 'sim-core-btn px-3 py-1.5 rounded-lg text-xs font-mono font-extrabold border border-sky-400 bg-sky-500/25 text-sky-200 cursor-pointer'
+          : 'sim-core-btn px-3 py-1.5 rounded-lg text-xs font-mono font-bold border border-slate-700 bg-slate-900 text-slate-400 hover:text-white cursor-pointer';
+      });
+
+      const t1 = document.getElementById('simThread1Btn');
+      const t2 = document.getElementById('simThread2Btn');
+      t1.className = mult === 1
+        ? 'px-3 py-1.5 rounded-lg text-xs font-mono font-extrabold border border-violet-400 bg-violet-500/25 text-violet-200 cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg text-xs font-mono font-bold border border-slate-700 bg-slate-900 text-slate-400 hover:text-white cursor-pointer';
+      t2.className = mult === 2
+        ? 'px-3 py-1.5 rounded-lg text-xs font-mono font-extrabold border border-violet-400 bg-violet-500/25 text-violet-200 cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg text-xs font-mono font-bold border border-slate-700 bg-slate-900 text-slate-400 hover:text-white cursor-pointer';
+
+      document.getElementById('teleCores').textContent = `${cores} ядро`;
+      document.getElementById('teleThreads').textContent = `${totalThreads} ағын`;
+      document.getElementById('teleThroughput').textContent = `${totalThreads} тапсырма/цикл`;
+      document.getElementById('teleEstTime').textContent = `${estSeconds} сек`;
+
+      document.getElementById('simInsightText').innerHTML =
+        `💡 <strong>Нәтиже:</strong> <strong>${cores} физикалық ядро</strong> және <strong>${totalThreads} виртуалдық ағын</strong> 32 тапсырманы шамамен <strong>${estSeconds} секундта</strong> өңдейді!`;
+
+      const bonusBtn = document.getElementById('simBonusBtn');
+      if (state.simBonusClaimed) {
+        bonusBtn.textContent = '✓ Тәжірибе тіркелді';
+        bonusBtn.disabled = true;
+        bonusBtn.className = 'px-3.5 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-extrabold text-xs cursor-default shrink-0';
+      } else {
+        bonusBtn.textContent = '⚡ Зертхана тәжірибесін тіркеу (+25 XP)';
+        bonusBtn.disabled = false;
+        bonusBtn.className = 'px-3.5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs transition cursor-pointer shrink-0';
+      }
+
+      // Render visual physical cores + virtual thread lanes
+      const grid = document.getElementById('simCoresVisualGrid');
+      grid.innerHTML = '';
+
+      const animDuration = mult === 2 ? '1.25s' : '1.9s';
+
+      for (let c = 1; c <= cores; c++) {
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800';
+
+        let lanesHtml = '';
+        for (let t = 1; t <= mult; t++) {
+          const delay = ((c * 0.17) + (t * 0.35)).toFixed(2);
+          const packetColor = t === 1 ? 'bg-sky-400' : 'bg-violet-400';
+          lanesHtml += `
+            <div class="mt-2">
+              <div class="flex justify-between text-[11px] font-mono text-slate-400 mb-1">
+                <span>Виртуалдық жол #${t}</span>
+                <span class="${t === 1 ? 'text-sky-400' : 'text-violet-400'}">Белсенді</span>
+              </div>
+              <div class="relative h-4 rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+                <div class="task-packet absolute top-0.5 w-5 h-2.5 rounded-full ${packetColor} shadow" style="animation-duration: ${animDuration}; animation-delay: -${delay}s;"></div>
+              </div>
+            </div>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-extrabold text-white">ЯДРО ${c}</span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">Физикалық</span>
+          </div>
+          ${lanesHtml}
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    function claimSimulatorBonus() {
+      if (state.simBonusClaimed) return;
+      state.simBonusClaimed = true;
+      saveState();
+      awardXP(25, 'Ядро және ағын симуляторы зерттелді');
+      renderCoreThreadSimulator();
+    }
+
+    function resetGame1() {
+      playSound('click');
+      state.g1SelectedSpec = null;
+      state.g1MatchedSpecs = [];
+      state.simBonusClaimed = false;
+      g1ShuffledDefs = [...G1_SPECS].sort(() => Math.random() - 0.5);
+      saveState();
+      renderGame1();
+      showToast('1-ойын жаңартылды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. GAME 2: Процессор Аукционы (6 Scenario Rounds + "Дәлелде")
+    // -----------------------------------------------------------------------
+    const AUCTION_ROUNDS = [
+      {
+        id: 'r1',
+        title: '1-раунд: Оқу, мәтін теру және күнделікті кеңсе жұмысы',
+        tag: 'ОҚУ • ҮНЕМДІЛІК',
+        scenario: 'Студентке дәріс конспектілерін жазу, презентация жасау, браузерде ақпарат іздеу және батарея қуатын ұзақ үнемдеу үшін процессор қажет.',
+        candidates: [
+          { id: 'A', name: 'Кандидат A', cores: 4, threads: 8, ghz: 3.8, cache: 8, powerNote: 'Жоғары энергия үнемділігі' },
+          { id: 'B', name: 'Кандидат B', cores: 8, threads: 16, ghz: 3.2, cache: 16, powerNote: 'Көп ағынды ауыр жүктеме' },
+          { id: 'C', name: 'Кандидат C', cores: 6, threads: 12, ghz: 4.0, cache: 12, powerNote: 'Орташа қуат тұтыну' }
+        ],
+        correctCandidate: 'A',
+        arguments: [
+          { id: 'arg1', text: 'Оқу тапсырмалары үшін 4 ядро мен 3.8 ГГц жеткілікті әрі энергияны үнемдейді', valid: true },
+          { id: 'arg2', text: 'Тұрақты жұмыс пен батарея үнемділігі оқу сценарийінде басым орында', valid: true },
+          { id: 'arg3', text: 'Ең үлкен 16 МБ кэш жады тек 3D рендеринг үшін ғана қажет', valid: false },
+          { id: 'arg4', text: 'Тек ең жоғары 4.0 ГГц жиілігі бар процессор ғана мәтін тере алады', valid: false }
+        ],
+        explanation: 'Дұрыс таңдау — Кандидат A! Оқу сценарийінде энергия үнемділігі және тұрақтылық басым; артық ядроларға қуат жұмсаудың қажеті жоқ.'
+      },
+      {
+        id: 'r2',
+        title: '2-раунд: Көптапсырма (Multitasking) және бейне монтаж',
+        tag: 'КӨПТАПСЫРМА • ҚУАТТЫЛЫҚ',
+        scenario: 'Пайдаланушы бір уақытта 4K видео өңдейді, фондық режимде файлдарды мұрағаттайды және бірнеше бағдарламаны қатар іске қосады.',
+        candidates: [
+          { id: 'A', name: 'Кандидат A', cores: 4, threads: 8, ghz: 3.8, cache: 8, powerNote: 'Базалық 4 ядро' },
+          { id: 'B', name: 'Кандидат B', cores: 8, threads: 16, ghz: 3.2, cache: 16, powerNote: 'Максималды көп ядро және кэш' },
+          { id: 'C', name: 'Кандидат C', cores: 6, threads: 12, ghz: 4.0, cache: 12, powerNote: 'Жоғары тактілік жиілік' }
+        ],
+        correctCandidate: 'B',
+        arguments: [
+          { id: 'arg1', text: '8 физикалық ядро мен 16 ағын бір мезетте көп тапсырманы қатар өңдейді', valid: true },
+          { id: 'arg2', text: '16 МБ үлкен кэш жады жиі қолданылатын деректерге қолжетімділікті жеделдетеді', valid: true },
+          { id: 'arg3', text: '3.2 ГГц жиілігі 4.0 ГГц-тен жоғары болғандықтан жеңеді', valid: false },
+          { id: 'arg4', text: 'Көптапсырма кезінде ядро саны мүлде маңызды емес', valid: false }
+        ],
+        explanation: 'Дұрыс таңдау — Кандидат B! Көптапсырма сценарийінде жоғары ядро саны (8 ядро), 16 ағын және 16 МБ кэш шешуші рөл атқарады.'
+      },
+      {
+        id: 'r3',
+        title: '3-раунд: Жоғары FPS ойындар және жылдам жауап беру',
+        tag: 'ОЙЫН • ТЕЗДІК',
+        scenario: 'Киберспорттық ойыншыға әр кадрда лезде реакция беретін, жоғары тактілік жиілігі бар теңгерімді процессор керек.',
+        candidates: [
+          { id: 'A', name: 'Кандидат A', cores: 4, threads: 8, ghz: 3.8, cache: 8, powerNote: 'Кіші кэш (8 МБ)' },
+          { id: 'B', name: 'Кандидат B', cores: 8, threads: 16, ghz: 3.2, cache: 16, powerNote: 'Төмен жиілік (3.2 ГГц)' },
+          { id: 'C', name: 'Кандидат C', cores: 6, threads: 12, ghz: 4.0, cache: 12, powerNote: 'Жоғары жиілік (4.0 ГГц)' }
+        ],
+        correctCandidate: 'C',
+        arguments: [
+          { id: 'arg1', text: '4.0 ГГц жоғары тактілік жиілік секундта көбірек цикл орындап, жылдам жауап береді', valid: true },
+          { id: 'arg2', text: '6 ядро және 12 МБ кэш заманауи ойындарға тамаша теңгерім береді', valid: true },
+          { id: 'arg3', text: '3.2 ГГц жиілігі ойындарда 4.0 ГГц-тен жылдамырақ жұмыс істейді', valid: false },
+          { id: 'arg4', text: '8 МБ кэш 12 МБ кэштен әрқашан үлкен', valid: false }
+        ],
+        explanation: 'Дұрыс таңдау — Кандидат C! Ойын сценарийінде жоғары жиілік (4.0 ГГц) пен жылдам жауап беру алдыңғы орында.'
+      },
+      {
+        id: 'r4',
+        title: '4-раунд: A1 vs A2 шайқасы («Бір ғана сан жеткіліксіз!»)',
+        tag: 'A1 vs A2 • ДЕРЕКТЕР ТАЛДАУЫ',
+        scenario: 'Деректер базасымен және үлкен кестелермен көптапсырмалы жұмыс істеу үшін A1 (4.5 ГГц, 6 ядро, 12 МБ) және A2 (3.8 ГГц, 6 ядро, 18 МБ) процессорларын салыстырыңыз. Кім жеңеді?',
+        candidates: [
+          { id: 'A1', name: 'Кандидат A1', cores: 6, threads: 12, ghz: 4.5, cache: 12, powerNote: 'Жиілік жоғары: 4.5 ГГц' },
+          { id: 'A2', name: 'Кандидат A2', cores: 6, threads: 12, ghz: 3.8, cache: 18, powerNote: 'Кэш көлемі үлкен: 18 МБ' }
+        ],
+        correctCandidate: 'A2',
+        arguments: [
+          { id: 'arg1', text: '18 МБ кэш жады 12 МБ-тан үлкен (12 МБ < 18 МБ) — деректерді жылдам жеткізеді', valid: true },
+          { id: 'arg2', text: 'Екеуінде де 6 ядро тең (6 = 6), бірақ үлкен деректер ағынында кэш көлемі шешуші', valid: true },
+          { id: 'arg3', text: 'Тек жиілікке (4.5 > 3.8) қарап жеңімпазды жариялау керек', valid: false },
+          { id: 'arg4', text: 'A2 процессорында 12 ядро бар', valid: false }
+        ],
+        explanation: 'Дұрыс таңдау — A2! Презентациядағы мысалдағыдай: 4.5 > 3.8 болса да, 6 = 6 ядро және 12 МБ < 18 МБ кэш арқасында деректерді жылдам жеткізу сценарийінде A2 жеңеді!'
+      },
+      {
+        id: 'r5',
+        title: '5-раунд: Мектеп информатика кабинетіне компьютерлер сатып алу',
+        tag: 'МЕКТЕП • ОҢТАЙЛЫ ТАҢДАУ',
+        scenario: 'Мектеп кабинетінде оқушылар Python бағдарламалау, кеңсе бағдарламалары және оқу платформаларында жұмыс істейді. Энергия үнемділігі мен сенімділік маңызды.',
+        candidates: [
+          { id: 'A', name: 'Кандидат A', cores: 4, threads: 8, ghz: 3.8, cache: 8, powerNote: 'Үнемді және тұрақты' },
+          { id: 'B', name: 'Кандидат B', cores: 8, threads: 16, ghz: 3.2, cache: 16, powerNote: 'Серверлік қуаттылық' },
+          { id: 'C', name: 'Кандидат C', cores: 6, threads: 12, ghz: 4.0, cache: 12, powerNote: 'Ойын профилі' }
+        ],
+        correctCandidate: 'A',
+        arguments: [
+          { id: 'arg1', text: 'Оқу және бағдарламалау негіздері үшін 4 ядро / 8 ағын және 3.8 ГГц өте тиімді', valid: true },
+          { id: 'arg2', text: 'Энергия үнемділігі 25 компьютерлік кабинетте электр қуатын үнемдейді', valid: true },
+          { id: 'arg3', text: 'Мектеп тапсырмалары үшін 16 МБ кэш міндетті шарт', valid: false },
+          { id: 'arg4', text: '4 ядролы процессор бір уақытта бір ғана ағынды орындайды', valid: false }
+        ],
+        explanation: 'Дұрыс таңдау — Кандидат A! Мектептегі оқу процесі үшін үнемділік пен тұрақтылық ең тиімді шешім.'
+      },
+      {
+        id: 'r6',
+        title: '6-раунд: 3D модельдеу және тікелей эфир (Стриминг)',
+        tag: 'СТРИМИНГ • КӨП АҒЫН',
+        scenario: 'Автор бір уақытта 3D сахнаны рендерлейді, экранды тікелей эфирге таратады және чат пен браузерді ашық ұстайды.',
+        candidates: [
+          { id: 'A', name: 'Кандидат A', cores: 4, threads: 8, ghz: 3.8, cache: 8, powerNote: '4 ядро / 8 ағын' },
+          { id: 'B', name: 'Кандидат B', cores: 8, threads: 16, ghz: 3.2, cache: 16, powerNote: '8 ядро / 16 ағын / 16 МБ' },
+          { id: 'C', name: 'Кандидат C', cores: 6, threads: 12, ghz: 4.0, cache: 12, powerNote: '6 ядро / 12 ағын' }
+        ],
+        correctCandidate: 'B',
+        arguments: [
+          { id: 'arg1', text: '8 физикалық ядро мен 16 ағын рендеринг пен стримингті бір-біріне кедергісіз жүргізеді', valid: true },
+          { id: 'arg2', text: '16 МБ кэш жады процессордың жалпы өнімділігін арттырып, кідірісті азайтады', valid: true },
+          { id: 'arg3', text: 'Көптапсырма кезінде 4 ядро 8 ядродан көбірек жұмыс атқарады', valid: false },
+          { id: 'arg4', text: 'Кэш жады процессордан ең алыс орналасқан баяу жад', valid: false }
+        ],
+        explanation: 'Дұрыс таңдау — Кандидат B! Бір мезетте бірнеше ауыр ағынды өңдеуде көп ядро (8), көп ағын (16) және 16 МБ кэш жеңіске жеткізеді.'
+      }
+    ];
+
+    function renderGame2() {
+      const rIdx = state.auctionCurrentRound;
+      const round = AUCTION_ROUNDS[rIdx];
+      const isRoundDone = state.auctionCompletedRounds.includes(round.id);
+
+      document.getElementById('auctionScoreBadge').textContent = `Раунд: ${rIdx + 1} / ${AUCTION_ROUNDS.length} (Өтілді: ${state.auctionCompletedRounds.length})`;
+
+      // Round Pills
+      const pillsEl = document.getElementById('auctionRoundPills');
+      pillsEl.innerHTML = '';
+      AUCTION_ROUNDS.forEach((r, idx) => {
+        const solved = state.auctionCompletedRounds.includes(r.id);
+        const active = idx === rIdx;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectAuctionRound(idx);
+
+        let cls = 'px-3 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ';
+        if (active) {
+          cls += 'bg-amber-400 text-slate-950 border-amber-400 shadow';
+        } else if (solved) {
+          cls += 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+        } else {
+          cls += 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white';
+        }
+        btn.className = cls;
+        btn.textContent = `${solved ? '✓ ' : ''}${idx + 1}-раунд`;
+        pillsEl.appendChild(btn);
+      });
+
+      // Scenario Box
+      document.getElementById('auctionScenarioBox').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs font-extrabold">
+            ${round.tag}
+          </span>
+          ${isRoundDone ? '<span class="text-xs font-extrabold text-emerald-400">✓ Бұл раунд орындалды</span>' : ''}
+        </div>
+        <h3 class="text-base sm:text-xl font-extrabold text-white">${round.title}</h3>
+        <p class="text-sm text-slate-300 mt-1.5 leading-relaxed">${round.scenario}</p>
+      `;
+
+      // Candidate Comparison Cards with Visual Progress Bars
+      const candGrid = document.getElementById('auctionCandidatesGrid');
+      candGrid.className = round.candidates.length === 2
+        ? 'grid grid-cols-1 md:grid-cols-2 gap-4'
+        : 'grid grid-cols-1 md:grid-cols-3 gap-4';
+      candGrid.innerHTML = '';
+
+      round.candidates.forEach(c => {
+        const selected = state.auctionPickedCandidate === c.id;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.onclick = () => pickAuctionCandidate(c.id);
+
+        const ghzPct = Math.min(100, Math.round((c.ghz / 5.0) * 100));
+        const corePct = Math.min(100, Math.round((c.cores / 8) * 100));
+        const cachePct = Math.min(100, Math.round((c.cache / 18) * 100));
+
+        card.className = `p-4 rounded-2xl border-2 text-left transition cursor-pointer ${
+          selected
+            ? 'bg-sky-500/15 border-sky-400 shadow-lg shadow-sky-500/15'
+            : 'bg-slate-950/80 hover:bg-slate-900 border-slate-800 hover:border-slate-600'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-display text-base sm:text-lg font-extrabold text-white">${c.name}</span>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${selected ? 'bg-sky-400 text-slate-950' : 'bg-slate-800 text-slate-300'}">
+              ${selected ? '✓ Таңдалды' : 'Таңдау'}
+            </span>
+          </div>
+
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <div class="flex justify-between font-mono font-bold mb-1">
+                <span class="text-slate-400">Жиілік (ГГц)</span>
+                <span class="text-sky-400">${c.ghz.toFixed(1)} ГГц</span>
+              </div>
+              <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-sky-400 rounded-full" style="width: ${ghzPct}%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between font-mono font-bold mb-1">
+                <span class="text-slate-400">Ядро / Ағын</span>
+                <span class="text-violet-400">${c.cores} ядро / ${c.threads} ағын</span>
+              </div>
+              <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-violet-400 rounded-full" style="width: ${corePct}%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between font-mono font-bold mb-1">
+                <span class="text-slate-400">Кэш жады</span>
+                <span class="text-amber-400">${c.cache} МБ</span>
+              </div>
+              <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-amber-400 rounded-full" style="width: ${cachePct}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 pt-2.5 border-t border-slate-800/80 text-xs text-slate-400 font-semibold">
+            📌 ${c.powerNote}
+          </div>
+        `;
+        candGrid.appendChild(card);
+      });
+
+      // Render Arguments ("Дәлелде")
+      const argsGrid = document.getElementById('auctionArgumentsGrid');
+      argsGrid.innerHTML = '';
+
+      round.arguments.forEach(arg => {
+        const isChecked = state.auctionPickedArgs.includes(arg.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => toggleAuctionArg(arg.id);
+
+        btn.className = `p-3.5 rounded-xl border text-left text-xs sm:text-sm font-semibold transition cursor-pointer flex items-start gap-2.5 ${
+          isChecked
+            ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100'
+            : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300'
+        }`;
+
+        btn.innerHTML = `
+          <span class="mt-0.5 inline-flex items-center justify-center w-5 h-5 rounded-md border text-xs font-extrabold shrink-0 ${
+            isChecked ? 'bg-emerald-400 border-emerald-400 text-slate-950' : 'border-slate-600 text-transparent'
+          }">✓</span>
+          <span>${arg.text}</span>
+        `;
+        argsGrid.appendChild(btn);
+      });
+
+      document.getElementById('proveCounterBadge').textContent = `Таңдалды: ${state.auctionPickedArgs.length} / 2`;
+    }
+
+    function selectAuctionRound(idx) {
+      playSound('click');
+      state.auctionCurrentRound = idx;
+      state.auctionPickedCandidate = null;
+      state.auctionPickedArgs = [];
+      saveState();
+      document.getElementById('auctionFeedbackBox').classList.add('hidden');
+      document.getElementById('nextAuctionRoundBtn').classList.add('hidden');
+      renderGame2();
+    }
+
+    function pickAuctionCandidate(candId) {
+      playSound('click');
+      state.auctionPickedCandidate = candId;
+      saveState();
+      renderGame2();
+    }
+
+    function toggleAuctionArg(argId) {
+      playSound('click');
+      const idx = state.auctionPickedArgs.indexOf(argId);
+      if (idx !== -1) {
+        state.auctionPickedArgs.splice(idx, 1);
+      } else {
+        if (state.auctionPickedArgs.length >= 2) {
+          showToast('Тек 2 негізгі дәлелді ғана таңдауға болады!', 'info');
+          return;
+        }
+        state.auctionPickedArgs.push(argId);
+      }
+      saveState();
+      renderGame2();
+    }
+
+    function submitAuctionRound() {
+      const round = AUCTION_ROUNDS[state.auctionCurrentRound];
+      const fb = document.getElementById('auctionFeedbackBox');
+      fb.classList.remove('hidden');
+
+      if (!state.auctionPickedCandidate) {
+        playSound('error');
+        fb.className = 'mt-4 p-4 rounded-2xl text-sm font-medium border bg-amber-500/15 border-amber-400 text-amber-200';
+        fb.textContent = '⚠️ Алдымен кандидаттардың ішінен процессорды таңдаңыз.';
+        return;
+      }
+
+      if (state.auctionPickedArgs.length !== 2) {
+        playSound('error');
+        fb.className = 'mt-4 p-4 rounded-2xl text-sm font-medium border bg-amber-500/15 border-amber-400 text-amber-200';
+        fb.textContent = '⚠️ Таңдауыңызды қорғау үшін дәл 2 дәлелді белгілеңіз.';
+        return;
+      }
+
+      const validArgIds = round.arguments.filter(a => a.valid).map(a => a.id);
+      const candOk = state.auctionPickedCandidate === round.correctCandidate;
+      const argsOk = state.auctionPickedArgs.every(id => validArgIds.includes(id));
+
+      if (candOk && argsOk) {
+        fb.className = 'mt-4 p-4 rounded-2xl text-sm font-medium border bg-emerald-500/15 border-emerald-400 text-emerald-100';
+        fb.innerHTML = `🔨 <strong>Аукцион жеңісі!</strong> ${round.explanation}`;
+
+        if (!state.auctionCompletedRounds.includes(round.id)) {
+          state.auctionCompletedRounds.push(round.id);
+          saveState();
+          awardXP(40, `${round.title} жеңіспен аяқталды`, 'gavel');
+        } else {
+          playSound('gavel');
+        }
+
+        if (state.auctionCurrentRound < AUCTION_ROUNDS.length - 1) {
+          document.getElementById('nextAuctionRoundBtn').classList.remove('hidden');
+        }
+        renderGame2();
+      } else {
+        breakStreak();
+        fb.className = 'mt-4 p-4 rounded-2xl text-sm font-medium border bg-rose-500/15 border-rose-400 text-rose-100';
+        if (!candOk) {
+          fb.innerHTML = `❌ Таңдалған кандидат бұл сценарийге ең тиімді емес. Кеңес: сценарийдің басты талабына (үнемділік, көптапсырма немесе жылдамдық) назар аударыңыз.`;
+        } else {
+          fb.innerHTML = `❌ Кандидат дұрыс, бірақ «Дәлелде» бөліміндегі 2 дәлелдің бірі қате. Нақты сандар мен сценарийге сәйкес келетін 2 тұжырымды таңдаңыз.`;
+        }
+      }
+    }
+
+    function nextAuctionRound() {
+      if (state.auctionCurrentRound < AUCTION_ROUNDS.length - 1) {
+        selectAuctionRound(state.auctionCurrentRound + 1);
+      }
+    }
+
+    function resetGame2() {
+      playSound('click');
+      state.auctionCurrentRound = 0;
+      state.auctionCompletedRounds = [];
+      state.auctionPickedCandidate = null;
+      state.auctionPickedArgs = [];
+      saveState();
+      document.getElementById('auctionFeedbackBox').classList.add('hidden');
+      document.getElementById('nextAuctionRoundBtn').classList.add('hidden');
+      renderGame2();
+      showToast('Аукцион раундтары қайта басталды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. GAME 3: Лига Викторинасы (10 Questions + Optional Blitz Timer)
+    // -----------------------------------------------------------------------
+    const G3_QUESTIONS = [
+      {
+        id: 'q1',
+        category: 'ТАКТІЛІК ЖИІЛІК',
+        prompt: '1 ГГц тактілік жиілік процессордың секундына қанша цикл орындайтынын білдіреді?',
+        options: ['1 миллиард цикл', '1 миллион цикл', '1 мың цикл'],
+        correct: '1 миллиард цикл',
+        explain: '1 ГГц = секундына 1 миллиард цикл. Жоғары жиілік — көбірек цикл.'
+      },
+      {
+        id: 'q2',
+        category: 'ЯДРО ЖӘНЕ АҒЫН',
+        prompt: '«Ядро» мен «Ағын» ұғымдарының негізгі айырмашылығы қандай?',
+        options: [
+          'Ядро — физикалық бөлім, ал ағын — ядро ішінде қатар жүретін виртуалдық жол',
+          'Ядро — виртуалдық жол, ал ағын — монитор кабелі',
+          'Екеуінің ешқандай айырмашылығы жоқ'
+        ],
+        correct: 'Ядро — физикалық бөлім, ал ағын — ядро ішінде қатар жүретін виртуалдық жол',
+        explain: 'Ядро — негізгі есептеулерді орындайтын физикалық бөлім, ал ағын — сол ядроның бір уақытта өңдейтін виртуалдық жұмысы.'
+      },
+      {
+        id: 'q3',
+        category: 'КЭШ ЖАДЫ',
+        prompt: 'Кэш жадының (Cache) процессор өнімділігіне әсері қандай?',
+        options: [
+          'Жиі қолданылатын деректерді процессорға жақын жерде уақытша сақтап, қолжетімділікті жеделдетеді',
+          'Тек компьютер сөнгенде файлдарды сақтайды',
+          'Процессордың жиілігін төмендетеді'
+        ],
+        correct: 'Жиі қолданылатын деректерді процессорға жақын жерде уақытша сақтап, қолжетімділікті жеделдетеді',
+        explain: 'Кэш — процессорға ең жақын орналасқан өте жылдам жад; ол деректерге қолжетімділікті едәуір жеделдетеді.'
+      },
+      {
+        id: 'q4',
+        category: 'ҮШ КАНДИДАТ (A / B / C)',
+        prompt: 'Үш кандидаттың ішінде қайсысында ең көп ядро (8 ядро) және ең үлкен кэш (16 МБ) бар?',
+        options: ['Кандидат B (8 ядро, 3.2 ГГц, 16 МБ)', 'Кандидат A (4 ядро, 3.8 ГГц, 8 МБ)', 'Кандидат C (6 ядро, 4.0 ГГц, 12 МБ)'],
+        correct: 'Кандидат B (8 ядро, 3.2 ГГц, 16 МБ)',
+        explain: 'Кандидат B — 8 ядро және 16 МБ кэш жадымен көптапсырмалы жұмыстарға арналған.'
+      },
+      {
+        id: 'q5',
+        category: 'ҮШ КАНДИДАТ (A / B / C)',
+        prompt: 'Үш кандидаттың ішінде ең жоғары тактілік жиілікке (4.0 ГГц) ие процессор қайсысы?',
+        options: ['Кандидат C (6 ядро, 4.0 ГГц, 12 МБ)', 'Кандидат A (4 ядро, 3.8 ГГц, 8 МБ)', 'Кандидат B (8 ядро, 3.2 ГГц, 16 МБ)'],
+        correct: 'Кандидат C (6 ядро, 4.0 ГГц, 12 МБ)',
+        explain: 'Кандидат C — 4.0 ГГц жиілігімен жылдам жауап беруді талап ететін ойындарға тиімді.'
+      },
+      {
+        id: 'q6',
+        category: 'СЦЕНАРИЙ ТАҢДАУ',
+        prompt: '«Оқу» сценарийінде процессор таңдағанда қандай қасиеттер басым болады?',
+        options: [
+          'Энергия үнемділігі және тұрақтылық',
+          'Ең жоғары қуат тұтыну және 16 ағын',
+          'Тек 4.5 ГГц-тен жоғары жиілік'
+        ],
+        correct: 'Энергия үнемділігі және тұрақтылық',
+        explain: 'Оқу сценарийінде энергия үнемділігі және тұрақтылық басым.'
+      },
+      {
+        id: 'q7',
+        category: 'СЦЕНАРИЙ ТАҢДАУ',
+        prompt: '«Көптапсырма» (Multitasking) сценарийінде қай сипаттамалар ең маңызды?',
+        options: [
+          'Жоғары ядро саны мен ағындар',
+          'Тек 1 ядро және кіші кэш',
+          'Тек экран өлшемі'
+        ],
+        correct: 'Жоғары ядро саны мен ағындар',
+        explain: 'Көптапсырма кезінде жоғары ядро саны мен ағындар бір мезетте көбірек істі жылдам орындауға мүмкіндік береді.'
+      },
+      {
+        id: 'q8',
+        category: 'A1 vs A2 ТАЛДАУЫ',
+        prompt: 'Неліктен «Бір ғана сан жеткіліксіз — сценарийді ескер» қағидасы маңызды?',
+        options: [
+          'Себебі жиілігі сәл төмен процессор үлкен кэш (мысалы, 18 МБ > 12 МБ) немесе көп ядро есебінен өз сценарийінде жеңуі мүмкін',
+          'Себебі сипаттамалардың ешқайсысы әсер етпейді',
+          'Себебі жиілік әрқашан кэштен маңызды'
+        ],
+        correct: 'Себебі жиілігі сәл төмен процессор үлкен кэш (мысалы, 18 МБ > 12 МБ) немесе көп ядро есебінен өз сценарийінде жеңуі мүмкін',
+        explain: 'Жиілікке ғана қарап жеңімпаз жариялауға болмайды: A1 (4.5 ГГц, 12 МБ) мен A2 (3.8 ГГц, 18 МБ) мысалында кэш көлемі шешуші болды.'
+      },
+      {
+        id: 'q9',
+        category: 'ҮШ БАСЫМДЫҚ',
+        prompt: 'Процессорлар лигасында процессорларды бағалаудың үш басты бағыты қандай?',
+        options: [
+          'Үнемділік, Қуаттылық, Тездік',
+          'Түсі, Салмағы, Бағасы',
+          'Пернетақта, Тінтуір, Принтер'
+        ],
+        correct: 'Үнемділік, Қуаттылық, Тездік',
+        explain: 'Презентация бойынша негізгі үш бағыт: 1) Үнемділік, 2) Қуаттылық, 3) Тездік.'
+      },
+      {
+        id: 'q10',
+        category: 'ҚОРЫТЫНДЫ',
+        prompt: 'Жоғары өнімділік пен сенімділікті бірге қамтамасыз ететін үйлесім қайсы?',
+        options: [
+          'Көп ядро мен жоғары жиілік есептеулерді тез орындайды, ал кэш жады деректерді жылдам жеткізіп, энергияны үнемдейді',
+          'Кэш жадын өшіріп, тек 1 ядроны қалдыру',
+          'Жиілікті 1 ГГц-ке дейін төмендету'
+        ],
+        correct: 'Көп ядро мен жоғары жиілік есептеулерді тез орындайды, ал кэш жады деректерді жылдам жеткізіп, энергияны үнемдейді',
+        explain: 'Дәл солай! Көп ядро + жоғары жиілік жоғары өнімділік берсе, кэш жады деректерді жылдам жеткізіп, энергияны үнемдейді.'
+      }
+    ];
+
+    let quizBlitzOn = false;
+    let quizBlitzSeconds = 150;
+    let quizBlitzInterval = null;
+
+    function toggleQuizTimerMode() {
+      playSound('click');
+      quizBlitzOn = !quizBlitzOn;
+      const banner = document.getElementById('quizBlitzBanner');
+      const stateText = document.getElementById('quizTimerStateText');
+
+      if (quizBlitzOn) {
+        stateText.textContent = 'Қосулы';
+        banner.classList.remove('hidden');
+        quizBlitzSeconds = 150;
+        updateQuizBlitzClock();
+        clearInterval(quizBlitzInterval);
+        quizBlitzInterval = setInterval(() => {
+          if (quizBlitzSeconds > 0) {
+            quizBlitzSeconds -= 1;
+            updateQuizBlitzClock();
+          } else {
+            clearInterval(quizBlitzInterval);
+            playSound('error');
+            showToast('⏰ Блиц-таймер уақыты аяқталды!', 'error');
+          }
+        }, 1000);
+      } else {
+        stateText.textContent = 'Өшірулі';
+        banner.classList.add('hidden');
+        clearInterval(quizBlitzInterval);
+      }
+    }
+
+    function updateQuizBlitzClock() {
+      const m = String(Math.floor(quizBlitzSeconds / 60)).padStart(2, '0');
+      const s = String(quizBlitzSeconds % 60).padStart(2, '0');
+      document.getElementById('quizBlitzClock').textContent = `${m}:${s}`;
+    }
+
+    function renderGame3() {
+      const container = document.getElementById('g3QuestionsContainer');
+      container.innerHTML = '';
+
+      let score = 0;
+
+      G3_QUESTIONS.forEach((q, idx) => {
+        const picked = state.g3Answers[q.id];
+        const isCorrect = picked === q.correct;
+        if (isCorrect) score++;
+
+        const card = document.createElement('div');
+        card.className = 'p-4 sm:p-5 rounded-2xl bg-slate-950/80 border border-slate-800';
+
+        const optsHtml = q.options.map(opt => {
+          let cls = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer text-left ';
+          if (picked) {
+            if (opt === q.correct) cls += 'bg-emerald-500 border-emerald-500 text-slate-950';
+            else if (opt === picked) cls += 'bg-rose-500 border-rose-500 text-white';
+            else cls += 'bg-slate-900 border-slate-800 text-slate-500';
+          } else {
+            cls += 'bg-slate-900 hover:bg-slate-800 border-slate-700 hover:border-sky-400 text-slate-200';
+          }
+          return `<button type="button" onclick="answerG3('${q.id}', '${opt.replace(/'/g, "\\'")}')" class="${cls}">${opt}</button>`;
+        }).join('');
+
+        const fbHtml = picked
+          ? `<div class="mt-3 p-3 rounded-xl text-xs sm:text-sm ${isCorrect ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-500/35' : 'bg-rose-500/15 text-rose-200 border border-rose-500/35'}">
+               ${isCorrect ? '✅ Дұрыс! ' : '💡 Түсіндірме: '}${q.explain}
+             </div>`
+          : '';
+
+        card.innerHTML = `
+          <div class="font-mono text-[11px] font-extrabold text-sky-400 mb-1">${idx + 1}/10 • ${q.category}</div>
+          <div class="text-sm sm:text-base font-extrabold text-white mb-3">${q.prompt}</div>
+          <div class="flex flex-col sm:flex-row flex-wrap gap-2">${optsHtml}</div>
+          ${fbHtml}
+        `;
+        container.appendChild(card);
+      });
+
+      document.getElementById('g3ScoreDisplay').textContent = score;
+    }
+
+    function answerG3(qId, option) {
+      const qObj = G3_QUESTIONS.find(item => item.id === qId);
+      if (!qObj) return;
+
+      const prev = state.g3Answers[qId];
+      state.g3Answers[qId] = option;
+      saveState();
+
+      if (option === qObj.correct) {
+        if (prev !== qObj.correct) {
+          awardXP(15, 'Викторина сұрағына дұрыс жауап');
+        } else {
+          playSound('click');
+        }
+      } else {
+        breakStreak();
+      }
+      renderGame3();
+    }
+
+    function resetGame3() {
+      playSound('click');
+      state.g3Answers = {};
+      saveState();
+      renderGame3();
+      showToast('Викторина қайта басталды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. MODULE 4: Практикалық тапсырмалар (Classroom Role-Play & Exercises)
+    // -----------------------------------------------------------------------
+    const CLIENT_SCENARIOS = [
+      {
+        role: '🎨 3D Дизайнер және Аниматор',
+        priority: 'Басымдық: Қуаттылық (Көп ядро + Үлкен кэш)',
+        budget: 'Талап: Ауыр 3D сахналарды жылдам рендерлеу және бірнеше бағдарламаны қатар ашу',
+        prompt: 'A (4 ядро, 3.8 ГГц, 8 МБ), B (8 ядро, 3.2 ГГц, 16 МБ) немесе C (6 ядро, 4.0 ГГц, 12 МБ) кандидаттарының қайсысын ұсынасыз? Екі дәлел келтіріңіз!'
+      },
+      {
+        role: '🎮 Киберспортшы (FPS ойыншы)',
+        priority: 'Басымдық: Тездік (Жоғары тактілік жиілік ГГц)',
+        budget: 'Талап: Ойын кезінде максималды кадр жиілігі және лезде жауап беру',
+        prompt: 'A, B немесе C кандидаттарының қайсысы ойыншыға ең қолайлы? Жиілік пен кэш рөлін түсіндіріңіз!'
+      },
+      {
+        role: '🎓 Университет студенті',
+        priority: 'Басымдық: Үнемділік (Батарея ұзақтығы + Тұрақтылық)',
+        budget: 'Талап: Дәрістерде ноутбукпен күні бойы қуаттаусыз жұмыс істеу, мәтін мен презентация',
+        prompt: 'Неліктен бұл студентке ең қуатты 8 ядролы процессор емес, үнемді нұсқа тиімді? Екі дәлелмен қорғаңыз!'
+      },
+      {
+        role: '📊 Деректер талдаушысы (A1 vs A2 таңдауы)',
+        priority: 'Басымдық: Көптапсырма + Үлкен кэш жады',
+        budget: 'Талап: A1 (4.5 ГГц, 6 ядро, 12 МБ) немесе A2 (3.8 ГГц, 6 ядро, 18 МБ) таңдау',
+        prompt: 'A1-дің жиілігі жоғары болса да, неліктен үлкен деректермен жұмыста A2 жеңіске жетеді?'
+      }
+    ];
+
+    let groupTimerSec = 180;
+    let groupTimerInterval = null;
+
+    function updateGroupTimerUI() {
+      const m = String(Math.floor(groupTimerSec / 60)).padStart(2, '0');
+      const s = String(groupTimerSec % 60).padStart(2, '0');
+      document.getElementById('groupTimerDisplay').textContent = `${m}:${s}`;
+    }
+
+    function startGroupTimer() {
+      playSound('click');
+      if (groupTimerInterval) return;
+      groupTimerInterval = setInterval(() => {
+        if (groupTimerSec > 0) {
+          groupTimerSec -= 1;
+          updateGroupTimerUI();
+        } else {
+          clearInterval(groupTimerInterval);
+          groupTimerInterval = null;
+          playSound('gavel');
+          showToast('⏰ 3 минут аяқталды! Топтар өз шешімдерін қорғайды.', 'gold');
+        }
+      }, 1000);
+    }
+
+    function pauseGroupTimer() {
+      playSound('click');
+      clearInterval(groupTimerInterval);
+      groupTimerInterval = null;
+    }
+
+    function resetGroupTimer() {
+      playSound('click');
+      pauseGroupTimer();
+      groupTimerSec = 180;
+      updateGroupTimerUI();
+    }
+
+    function generateClientScenario() {
+      playSound('click');
+      state.m4ClientIdx = (state.m4ClientIdx + 1) % CLIENT_SCENARIOS.length;
+      saveState();
+      renderClientScenarioCard();
+      showToast('Жаңа тапсырыс беруші сценарийі берілді!', 'info');
+    }
+
+    function renderClientScenarioCard() {
+      const c = CLIENT_SCENARIOS[state.m4ClientIdx % CLIENT_SCENARIOS.length];
+      document.getElementById('clientScenarioCard').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="font-display text-base sm:text-lg font-extrabold text-sky-300">${c.role}</span>
+          <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-extrabold">${c.priority}</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-300 font-semibold">${c.budget}</p>
+        <p class="text-xs sm:text-sm text-emerald-300 mt-2 font-bold">🎯 Тапсырма: ${c.prompt}</p>
+      `;
+    }
+
+    function updateM4Checklist() {
+      playSound('click');
+      state.m4Checklist = [
+        document.getElementById('m4Step1').checked,
+        document.getElementById('m4Step2').checked,
+        document.getElementById('m4Step3').checked,
+        document.getElementById('m4Step4').checked
+      ];
+      saveState();
+
+      if (state.m4Checklist.every(Boolean) && !state.m4ChecklistBonus) {
+        state.m4ChecklistBonus = true;
+        saveState();
+        awardXP(30, 'Топтық рөлдік ойынның 4 қадамы орындалды', 'gavel');
+      }
+    }
+
+    function checkM4Fills() {
+      const v1 = document.getElementById('m4Fill1').value;
+      const v2 = document.getElementById('m4Fill2').value;
+      const v3 = document.getElementById('m4Fill3').value;
+      const v4 = document.getElementById('m4Fill4').value;
+
+      const fb = document.getElementById('m4FillFeedback');
+      fb.classList.remove('hidden');
+
+      if (!v1 || !v2 || !v3 || !v4) {
+        playSound('error');
+        fb.className = 'mt-3 p-4 rounded-xl text-xs sm:text-sm font-medium border bg-amber-500/15 border-amber-400 text-amber-200';
+        fb.textContent = '⚠️ Барлық 4 сөйлемдегі бос орындарды таңдаңыз.';
+        return;
+      }
+
+      const ok = v1 === '1_billion' && v2 === 'thread' && v3 === 'cache' && v4 === 'one_num';
+      if (ok) {
+        fb.className = 'mt-3 p-4 rounded-xl text-xs sm:text-sm font-medium border bg-emerald-500/15 border-emerald-400 text-emerald-100';
+        fb.innerHTML = '✅ Өте тамаша! Барлық 4 тұжырым дұрыс толықтырылды.';
+        if (!state.m4FillsSolved) {
+          state.m4FillsSolved = true;
+          saveState();
+          awardXP(30, 'Сөйлемдер дұрыс толықтырылды');
+        } else {
+          playSound('success');
+        }
+      } else {
+        breakStreak();
+        fb.className = 'mt-3 p-4 rounded-xl text-xs sm:text-sm font-medium border bg-rose-500/15 border-rose-400 text-rose-100';
+        fb.innerHTML = '❌ Кейбір жауаптар сәйкес келмеді. Көмек: 1) <em>1 миллиард цикл</em>, 2) <em>ағын (виртуалдық жол)</em>, 3) <em>кэш жады</em>, 4) <em>бір ғана сан жеткіліксіз</em>.';
+      }
+    }
+
+    function checkM4Table() {
+      const p1 = document.getElementById('tblPrio1').value;
+      const s1 = document.getElementById('tblSpec1').value;
+      const p2 = document.getElementById('tblPrio2').value;
+      const s2 = document.getElementById('tblSpec2').value;
+      const p3 = document.getElementById('tblPrio3').value;
+      const s3 = document.getElementById('tblSpec3').value;
+
+      const fb = document.getElementById('m4TableFeedback');
+      fb.classList.remove('hidden');
+
+      if (!p1 || !s1 || !p2 || !s2 || !p3 || !s3) {
+        playSound('error');
+        fb.className = 'mt-3 p-4 rounded-xl text-xs sm:text-sm font-medium border bg-amber-500/15 border-amber-400 text-amber-200';
+        fb.textContent = '⚠️ Кестедегі барлық бағандарды таңдап толтырыңыз.';
+        return;
+      }
+
+      const ok = (
+        p1 === 'economy' && s1 === 'efficient_stable' &&
+        p2 === 'power' && s2 === 'many_cores' &&
+        p3 === 'speed' && s3 === 'high_ghz'
+      );
+
+      if (ok) {
+        fb.className = 'mt-3 p-4 rounded-xl text-xs sm:text-sm font-medium border bg-emerald-500/15 border-emerald-400 text-emerald-100';
+        fb.innerHTML = '✅ Керемет! Салыстыру кестесі дұрыс толтырылды: <strong>Оқу → Үнемділік</strong>, <strong>Көптапсырма → Қуаттылық (көп ядро/ағын)</strong>, <strong>Ойын → Тездік (жоғары ГГц)</strong>.';
+        if (!state.m4TableSolved) {
+          state.m4TableSolved = true;
+          saveState();
+          awardXP(35, 'Салыстыру кестесі дұрыс толтырылды');
+        } else {
+          playSound('success');
+        }
+      } else {
+        breakStreak();
+        fb.className = 'mt-3 p-4 rounded-xl text-xs sm:text-sm font-medium border bg-rose-500/15 border-rose-400 text-rose-100';
+        fb.innerHTML = '❌ Кестеде қате бар. Еске түсіріңіз: Оқу — <em>Үнемділік</em>, Көптапсырма — <em>Қуаттылық (көп ядро мен ағын)</em>, Ойын — <em>Тездік (жоғары жиілік ГГц)</em>.';
+      }
+    }
+
+    function renderModule4() {
+      renderClientScenarioCard();
+      updateGroupTimerUI();
+      document.getElementById('m4Step1').checked = Boolean(state.m4Checklist[0]);
+      document.getElementById('m4Step2').checked = Boolean(state.m4Checklist[1]);
+      document.getElementById('m4Step3').checked = Boolean(state.m4Checklist[2]);
+      document.getElementById('m4Step4').checked = Boolean(state.m4Checklist[3]);
+    }
+
+    function resetModule4() {
+      playSound('click');
+      resetGroupTimer();
+      state.m4Checklist = [false, false, false, false];
+      state.m4ChecklistBonus = false;
+      state.m4FillsSolved = false;
+      state.m4TableSolved = false;
+      saveState();
+
+      ['m4Fill1', 'm4Fill2', 'm4Fill3', 'm4Fill4', 'tblPrio1', 'tblSpec1', 'tblPrio2', 'tblSpec2', 'tblPrio3', 'tblSpec3'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('m4FillFeedback').classList.add('hidden');
+      document.getElementById('m4TableFeedback').classList.add('hidden');
+      renderModule4();
+      showToast('Практикалық тапсырмалар тазартылды', 'info');
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. BOOTSTRAP APP
+    // -----------------------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      updateHUD();
+      updateSoundUI();
+      switchTab(state.activeTab || 'game1');
+      renderGame1();
+      renderGame2();
+      renderGame3();
+      renderModule4();
+    });
+  </script>
+</body>
+</html>
