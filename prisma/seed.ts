@@ -96,6 +96,15 @@ async function main() {
     await state.mark("9-3-sort-games-move");
   }
 
+  // 2026-12: 5-2 «Растрлық және векторлық суреттерді салыстыру» алынды — ойыны «Векторлық кескінді құру» сабағына көшеді.
+  if (!state.has("5-2-compare-games-move")) {
+    const where = (title: string) => ({ title, quarter: { gradeId: 5, number: 2 } });
+    const from = await db.topic.findFirst({ where: where("Растрлық және векторлық суреттерді салыстыру") });
+    const to = await db.topic.findFirst({ where: where("Векторлық кескінді құру") });
+    if (from && to) await db.game.updateMany({ where: { topicId: from.id }, data: { topicId: to.id } });
+    await state.mark("5-2-compare-games-move");
+  }
+
   // 2026-12: 10-1 тек 5 сабақ қалды — алынған тақырыптардағы ойындар тақырыпсыз «Ойындар» бөлімінде қалады.
   if (!state.has("10-1-removed-games-detach")) {
     const titles = REMOVED.filter((r) => r.grade === 10 && r.quarter === 1).map((r) => r.title);
