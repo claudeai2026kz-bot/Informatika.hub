@@ -154,6 +154,21 @@ async function main() {
     }
   }
 
+  // «Жоба туралы» беті: 26 орын бір рет жасалады (есімдер бос). Кейін әкімшінің өзгерістері сақталады.
+  if (!state.has("contributors-1")) {
+    if ((await db.contributor.count()) === 0) {
+      const members = [5, 6, 7, 8, 9, 10].flatMap((grade) => [1, 2, 3, 4].map((quarter) => ({ grade, quarter })));
+      await db.contributor.createMany({
+        data: [
+          { role: "AUTHOR", order: 1, description: "Жобаның бастапқы идеясын, сайттың концепциясын және құрылымдық негізін ұсынды." },
+          { role: "DEVELOPER", order: 2, description: "Жобаны техникалық тұрғыда жүзеге асырып, сайтты жасады және идеяны мұғалімдер қолданатын нақты өнімге айналдырды." },
+          ...members.map((m, i) => ({ ...m, order: i + 3 })),
+        ],
+      });
+    }
+    await state.mark("contributors-1");
+  }
+
   // Бірінші әкімші тек осы жерде, ортаның айнымалылары арқылы жасалады.
   const email = process.env.ADMIN_EMAIL?.toLowerCase();
   const password = process.env.ADMIN_PASSWORD;

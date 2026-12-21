@@ -82,15 +82,17 @@ export type CleanupReport = {
 async function collect(db: PrismaClient) {
   const objects = cloud ? await listCloud() : await listLocal();
   const byPath = new Map(objects.map((o) => [o.path, o]));
-  const [materials, assessments, users] = await Promise.all([
+  const [materials, assessments, users, contributors] = await Promise.all([
     db.material.findMany({ select: { id: true, title: true, typeId: true, topicId: true, filePath: true, previewPath: true, views: true, createdAt: true, gradeId: true, topic: { select: { title: true } } } }),
     db.assessment.findMany({ select: { filePath: true, previewPath: true, answersPath: true } }),
     db.user.findMany({ select: { avatarPath: true } }),
+    db.contributor.findMany({ select: { photoPath: true } }),
   ]);
   const used = new Set<string>();
   for (const m of materials) for (const p of [m.filePath, m.previewPath]) if (p) used.add(p);
   for (const a of assessments) for (const p of [a.filePath, a.previewPath, a.answersPath]) if (p) used.add(p);
   for (const u of users) if (u.avatarPath) used.add(u.avatarPath);
+  for (const c of contributors) if (c.photoPath) used.add(c.photoPath);
   return { objects, byPath, materials, used };
 }
 

@@ -541,6 +541,30 @@ model Duel {
   createdAt DateTime @default(now())
 }
 
+enum ContributorRole {
+  AUTHOR // жоба идеясының авторы
+  DEVELOPER // жобаны әзірлеуші
+  MEMBER // үлес қосқан қатысушы
+}
+
+/// «Жоба туралы» бетіндегі адамдар. Тек әкімші өзгертеді.
+/// Бос өрістер: name — «Аты-жөні», contribution пен description — сынып, тоқсан бойынша автоматты мәтін.
+model Contributor {
+  id           String          @id @default(cuid())
+  role         ContributorRole @default(MEMBER)
+  name         String          @default("")
+  contribution String          @default("")
+  description  String          @default("")
+  photoPath    String?
+  grade        Int?
+  quarter      Int?
+  order        Int             @default(0)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([order])
+}
+
 /// Сайт жаңарғанда (seed) бір рет орындалған қадамдардың белгісі: әкімші сайттан
 /// өзгерткен/өшірген тақырып, материал, ойын келесі жаңартуда кері қайтып келмейді.
 model SeedState {
