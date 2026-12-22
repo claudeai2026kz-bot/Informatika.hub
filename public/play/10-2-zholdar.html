@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Жолдармен жұмыс жасау — интерактивті сабақ</title>
+<style>
+:root{--ink:#18223a;--muted:#64748b;--teal:#0d9488;--orange:#f59e0b;--purple:#7c3aed;--bg:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#eef8ff,#f8f4ff);color:var(--ink)}
+header{background:linear-gradient(120deg,#0f172a,#164e63);color:white;padding:30px 18px;text-align:center}
+header h1{margin:0 0 10px;font-size:clamp(24px,5vw,40px)}header p{margin:0;color:#cce7f2}
+.wrap{max-width:1000px;margin:auto;padding:20px}.nav{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 22px}
+.nav button{background:white;color:#334155;border:1px solid #d8e2ee;border-radius:12px;padding:12px 16px;font-weight:bold;cursor:pointer}
+.nav button.active{background:var(--teal);color:white}.section{display:none}.section.active{display:block}
+.card{background:white;border-radius:20px;padding:22px;margin:15px 0;box-shadow:0 8px 25px #17255412;border:1px solid #e5edf5}
+h2{margin-top:0}h3{margin:8px 0}.tag{display:inline-block;background:#e0f2fe;color:#075985;padding:6px 10px;border-radius:999px;font-size:13px;font-weight:bold}
+pre{background:#101827;color:#bde5ff;padding:18px;border-radius:14px;overflow:auto;font-size:16px;line-height:1.5}
+button.action{background:var(--teal);border:0;color:white;padding:11px 16px;border-radius:12px;font-weight:bold;cursor:pointer;margin:5px 3px}
+button.secondary{background:#eef2ff;color:#3730a3}input,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;font-size:16px;margin:7px 0}
+.feedback{padding:12px;border-radius:12px;background:#f1f5f9;margin-top:10px;min-height:30px;font-weight:bold}
+.option{display:block;text-align:left;background:#f8fafc;border:1px solid #dbe5ee;border-radius:12px;padding:13px;margin:8px 0;cursor:pointer;width:100%}
+.option:hover{background:#e0f2fe}.taskgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.task{border-radius:17px;padding:18px;border:1px solid #e5e7eb;background:#fff}.task.teal{border-top:6px solid var(--teal)}.task.orange{border-top:6px solid var(--orange)}.task.purple{border-top:6px solid var(--purple)}
+.small{color:var(--muted);font-size:14px}.steps li{margin:8px 0}.badge{background:#dcfce7;color:#166534;padding:5px 10px;border-radius:20px}
+footer{text-align:center;color:var(--muted);padding:20px}
+</style>
+</head>
+<body>
+<header><h1>🧵 Жолдармен жұмыс жасау</h1><p>10-сынып · Python · Интерактивті тапсырмалар</p></header>
+<div class="wrap">
+<div class="nav">
+<button class="active" onclick="show('intro',this)">🏁 Сабақ</button>
+<button onclick="show('detective',this)">🕵️ Код детективі</button>
+<button onclick="show('pair',this)">💻 Мәтінді өңдеуші</button>
+<button onclick="show('group',this)">🏭 Шеберхана</button>
+<button onclick="show('reflection',this)">💬 Рефлексия</button>
+</div>
+<section id="intro" class="section active">
+<div class="card"><span class="tag">Оқу мақсаты: 10.5.1.2</span><h2>🎯 Бүгінгі миссия</h2><p>Python тіліндегі жолдарды өңдеу әдістері мен функцияларын қолданып, мәтінді өңдейтін бағдарлама құру.</p>
+<div class="taskgrid"><div class="task teal"><h3>1️⃣ Жеке</h3>Кодтың нәтижесін болжа және әдістерді анықта.</div><div class="task orange"><h3>2️⃣ Жұптық</h3>Мәтінді түрлі әдістермен өңде.</div><div class="task purple"><h3>3️⃣ Топтық</h3>Өз мәтін өңдеу бағдарламасын құрастыр.</div></div></div>
+<div class="card"><h2>🧠 Еске түсір!</h2><p><b>len()</b> — ұзындығын есептейді · <b>upper()</b> — бас әріп · <b>lower()</b> — кіші әріп · <b>title()</b> — әр сөздің бас әрпі · <b>replace()</b> — алмастыру · <b>count()</b> — санау · <b>find()</b> — іздеу · <b>strip()</b> — шеткі бос орындарды жою.</p></div>
+</section>
+<section id="detective" class="section">
+<div class="card"><span class="tag">Жеке жұмыс · 3 ұпай</span><h2>🕵️ Код детективі</h2><p>Кодты оқып, экранға шығатын нәтижені таңда.</p><pre>text = "python"
+print(text.upper())
+print(text.count("o"))
+print(text.find("t"))</pre>
+<div id="choices"></div><div id="detectFeedback" class="feedback">Жауап нұсқасын таңда!</div>
+<button class="action" onclick="resetDetect()">Қайта орындау</button></div>
+</section>
+<section id="pair" class="section">
+<div class="card"><span class="tag">Жұптық жұмыс · 5 ұпай</span><h2>💻 Мәтінді өңдеуші</h2><p>Берілген мәтінді тапсырмалар бойынша өңде. Жұбыңмен кодты тексер.</p><pre>text = "   python тілінде бағдарламалау   "</pre>
+<ol class="steps"><li>Шеткі бос орындарды жой.</li><li>Мәтінді бас әріпке айналдыр.</li><li>Мәтінді кіші әріпке айналдыр.</li><li>Әр сөздің бас әрпін бас әріпке айналдыр.</li><li>«python» сөзін «programming» сөзімен алмастыр.</li></ol>
+<label>Кодты осы жерге енгіз:</label><textarea rows="8" placeholder="Python кодын жазыңыз..."></textarea><p class="small">Кодты өз компьютеріңде Python ортасында орындап, нәтижесін жұбыңмен салыстыр.</p>
+<div class="feedback">Дескриптор: 5 әдісті дұрыс қолданады — 5 ұпай.</div></div>
+</section>
+<section id="group" class="section">
+<div class="card"><span class="tag">Топтық жұмыс · 5 ұпай</span><h2>🏭 Мәтін өңдеу шеберханасы</h2><p>3 топқа бөлініп, шағын бағдарламаны құрастырыңдар. Әр топ 1 минутта жобасын таныстырады.</p>
+<div class="taskgrid"><div class="task teal"><h3>🔎 1-топ: Сөз санаушы</h3><p>Мәтіндегі белгілі бір әріптің немесе сөздің кездесетін санын есептейтін бағдарлама.</p></div><div class="task orange"><h3>🧹 2-топ: Мәтінді тазалаушы</h3><p>Мәтіндегі артық бос орындарды алып тастап, мәтінді ретке келтіретін бағдарлама.</p></div><div class="task purple"><h3>🔤 3-топ: Мәтін түрлендіргіш</h3><p>Мәтінді бас әріп, кіші әріп және title форматына айналдыратын бағдарлама.</p></div></div>
+<h3>Жоба талаптары</h3><ul><li>Мәтін енгізу.</li><li>Кемінде 3 жол өңдеу әдісін қолдану.</li><li>1 функция құру.</li><li>Нәтижесін көрсету және таныстыру.</li></ul><div class="feedback">Бағалау: әдістер — 3 ұпай; функция — 1 ұпай; таныстыру — 1 ұпай.</div></div>
+</section>
+<section id="reflection" class="section">
+<div class="card"><h2>💬 Сабақ соңындағы рефлексия</h2><p>Сөйлемді аяқта:</p><ul><li>Бүгін мен … үйрендім.</li><li>Маған … тапсырмасы қызықты болды.</li><li>Мен әлі де … тақырыбын қайталауым керек.</li></ul><textarea rows="4" placeholder="Ойыңды жаз..."></textarea><button class="action" onclick="alert('Рефлексияңды жазып ал!')">Дайын</button></div>
+<div class="card"><h2>🏠 Үй тапсырмасы</h2><p>Wordwall платформасында «Жолдарды өңдеу» тақырыбы бойынша тапсырманы орында.</p></div>
+</section>
+<footer>✨ Python Strings · 10-сынып</footer>
+</div>
+<script>
+function show(id,btn){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
+const opts=[["A) PYTHON / 1 / 2",true],["B) python / 2 / 1",false],["C) Python / 1 / 0",false]];
+function build(){const c=document.getElementById('choices');c.innerHTML='';opts.forEach((o,i)=>{let b=document.createElement('button');b.className='option';b.innerText=o[0];b.onclick=()=>{document.getElementById('detectFeedback').innerText=o[1]?'✅ Дұрыс! +3 ұпай':'❌ Қате. Қайта ойланып көр!';document.getElementById('detectFeedback').style.background=o[1]?'#dcfce7':'#fee2e2'};c.appendChild(b)})}
+function resetDetect(){build();document.getElementById('detectFeedback').innerText='Жауап нұсқасын таңда!';document.getElementById('detectFeedback').style.background='#f1f5f9'}
+build();
+</script>
+</body>
+</html>
