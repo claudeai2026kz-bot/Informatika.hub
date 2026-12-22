@@ -136,8 +136,24 @@ async function main() {
       include: { _count: { select: { materials: true, assessments: true, games: true } } },
     });
     if (!t) continue;
-    if (t._count.materials + t._count.assessments + t._count.games === 0) await db.topic.delete({ where: { id: t.id } });
-    else console.log(`Өшірілмеді (материалы бар): ${r.title}`);
+    if (t._count.materials + t._count.assessments === 0) {
+      // Тек ойыны бар тақырып: ойындар «Ойындар» бөлімінде тақырыпсыз қалады.
+      if (t._count.games) await db.game.updateMany({ where: { topicId: t.id }, data: { topicId: null } });
+      await db.topic.delete({ where: { id: t.id } });
+    } else console.log(`Өшірілмеді (материалы бар): ${r.title}`);
+  }
+  // 2026-12-23: бұрын ойыны болғандықтан қалып қойған «алынған» тақырыптарды бір рет тазалау.
+  if (!state.has("removed-topics-sweep-1")) {
+    for (const r of REMOVED) {
+      const t = await db.topic.findFirst({
+        where: { title: r.title, quarter: { gradeId: r.grade, number: r.quarter } },
+        include: { _count: { select: { materials: true, assessments: true } } },
+      });
+      if (!t || t._count.materials + t._count.assessments > 0) continue;
+      await db.game.updateMany({ where: { topicId: t.id }, data: { topicId: null } });
+      await db.topic.delete({ where: { id: t.id } });
+    }
+    await state.mark("removed-topics-sweep-1");
   }
   await importGames(db, state);
 
