@@ -1643,14 +1643,6 @@
     "grade": 10,
     "quarter": 2,
     "topic": "Рекурсия",
-    "type": "PRESENTATION",
-    "title": "Рекурсия: презентация",
-    "file": "10-2/03_Рекурсия_Презентация.pdf"
-  },
-  {
-    "grade": 10,
-    "quarter": 2,
-    "topic": "Рекурсия",
     "type": "PRACTICE",
     "title": "Рекурсия: тапсырма",
     "file": "10-2/03_Рекурсия_Тапсырма.pdf"
@@ -9373,5 +9365,13 @@
     "type": "GAME_LINK",
     "title": "Жолдық әдіс: Wordwall ойыны",
     "url": "https://wordwall.net/ru/resource/126529029?wwmethod=link"
+  },
+  {
+    "grade": 10,
+    "quarter": 2,
+    "topic": "Рекурсия",
+    "type": "PRESENTATION",
+    "file": "10-2/03_Рекурсия_Презентация.pdf",
+    "remove": true
   }
 ]
