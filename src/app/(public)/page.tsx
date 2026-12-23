@@ -6,6 +6,7 @@ import {
 import Robot from "@/components/Robot";
 import Reveal from "@/components/Reveal";
 import Abbr from "@/components/Abbr";
+import UniLogo from "@/components/UniLogo";
 import { db } from "@/lib/db";
 import { GRADES } from "@/lib/labels";
 
@@ -39,11 +40,8 @@ export default async function Landing() {
         <div aria-hidden className="pointer-events-none absolute top-40 -left-10 h-72 w-72 rounded-full bg-sky-200/70 blur-3xl animate-blob [animation-delay:-6s]" />
         <div className="relative grid items-center gap-10 lg:grid-cols-[1.1fr_.9fr]">
           <div className="animate-fadeUp">
-            <div className="mb-6 inline-flex rounded-2xl px-5 py-3 shadow-lg ring-1 ring-sky-100" style={{ backgroundColor: "#ffffff" }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/zhanibekov-university.png" alt="Zhanibekov University" width={900} height={364} className="h-16 sm:h-20 w-auto" />
-            </div>
-            <br />
+            <div className="mb-5 sm:hidden"><UniLogo /></div>
+
             <span className="chip bg-white/80 border border-sky-200 shadow-sm">
               <Sparkles className="h-3.5 w-3.5 text-gold-500" /> {tr("5–11 сынып · барлығы бір жерде")}
             </span>
