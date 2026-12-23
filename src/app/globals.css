@@ -251,3 +251,5 @@ html[data-theme="dark"] .uni-logo .uni-logo-dark { display: block; }
 @keyframes uniIn { from { opacity: 0; transform: translateY(-6px) scale(.9); filter: blur(5px) } to { opacity: 1; transform: none; filter: none } }
 @keyframes uniShine { 0%, 65% { background-position: 150% 0 } 100% { background-position: -60% 0 } }
 @media (prefers-reduced-motion: reduce) { .uni-logo, .uni-logo-shine { animation: none; } }
+.uni-logo-on-dark .uni-logo-light { display: none !important; }
+.uni-logo-on-dark .uni-logo-dark { display: block !important; }
