@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Bell, Heart, Home, LayoutGrid, ClipboardCheck, Gamepad2, School, User, Settings, LogOut, Shield, ChevronDown } from "lucide-react";
-import UniLogo from "./UniLogo";
+import UniLogoLink from "./UniLogoLink";
 import Robot from "./Robot";
 import { logoutAction } from "@/app/actions/auth";
 import PrefsSwitcher from "./PrefsSwitcher";
@@ -50,7 +50,7 @@ export default function AppNav({ user, unread }: { user: NavUser; unread: number
       <header className="sticky top-0 z-40">
         <div className="mx-auto max-w-7xl px-3 sm:px-6 pt-3">
           <div className="app-bar rounded-2xl h-16 px-3 sm:px-4 flex items-center gap-3 text-white">
-            <Link href={user ? "/dashboard" : "/"} aria-label="Басты бет" className="shrink-0"><UniLogo onDark /></Link>
+            <UniLogoLink onDark home={user ? "/dashboard" : "/"} />
             <nav className="hidden lg:flex items-center gap-1 ml-6" aria-label={t("Негізгі мәзір")}>
               {LINKS.map(({ href, label }) => (
                 <Link key={href} href={href} className={`whitespace-nowrap rounded-xl px-2.5 xl:px-3.5 py-2 text-sm font-medium transition ${active(href) ? "bg-white/12 text-white shadow-[inset_0_-2px_0_#22D3EE]" : "text-white/70 hover:bg-white/10 hover:text-white"}`}>{t(label)}</Link>

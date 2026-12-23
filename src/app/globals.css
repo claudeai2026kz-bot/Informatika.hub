@@ -253,3 +253,8 @@ html[data-theme="dark"] .uni-logo .uni-logo-dark { display: block; }
 @media (prefers-reduced-motion: reduce) { .uni-logo, .uni-logo-shine { animation: none; } }
 .uni-logo-on-dark .uni-logo-light { display: none !important; }
 .uni-logo-on-dark .uni-logo-dark { display: block !important; }
+.uni-pop { background: #fff; color: #0b1035; border: 1px solid rgba(15,23,42,.08); box-shadow: 0 20px 45px -15px rgba(11,16,53,.45); animation: uniPop .22s cubic-bezier(.2,.8,.2,1) both; }
+.uni-pop-mute { color: #64748b; }
+html[data-theme="dark"] .uni-pop { background: #141b42; color: #e6ebff; border-color: rgba(255,255,255,.12); }
+html[data-theme="dark"] .uni-pop-mute { color: #8d98bb; }
+@keyframes uniPop { from { opacity: 0; transform: translateY(-6px) scale(.97) } to { opacity: 1; transform: none } }

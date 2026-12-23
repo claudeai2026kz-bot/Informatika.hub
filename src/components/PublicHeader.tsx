@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LayoutDashboard } from "lucide-react";
-import UniLogo from "./UniLogo";
+import UniLogoLink from "./UniLogoLink";
 import { getCurrentUser } from "@/lib/auth";
 import PrefsSwitcher from "./PrefsSwitcher";
 import { getT } from "@/lib/i18n/server";
@@ -11,7 +11,7 @@ export default async function PublicHeader() {
     <header className="sticky top-0 z-40">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-3">
         <div className="glass rounded-2xl h-16 px-4 sm:px-5 flex items-center justify-between">
-          <Link href="/" aria-label={t("Informatika Hub басты беті")} className="shrink-0"><UniLogo /></Link>
+          <UniLogoLink />
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-ink-soft">
             <a href="#features" className="hover:text-sky-600 transition">{t("Мүмкіндіктер")}</a>
             <a href="#grades" className="hover:text-sky-600 transition">{t("Сыныптар")}</a>
