@@ -12,7 +12,7 @@ import { hashOf, type SeedState } from "./seed-state";
 type Entry = { grade: number; quarter: number; topic: string; type: string; file?: string; url?: string; title?: string; replaces?: string; remove?: boolean; preview?: string };
 type AEntry = { assessment: "BZHB" | "TZHB"; grade: number; quarter: number; title: string; description?: string; file: string; preview?: string; answersFile?: string; answers?: string; criteria?: string; descriptors?: string; variant?: string; remove?: boolean };
 
-async function storeFile(rel: string) {
+export async function storeFile(rel: string) {
   const buf = await readFile(path.resolve("content", rel));
   const ext = path.extname(rel).slice(1).toLowerCase();
   const mime = MIME[ext] ?? "application/octet-stream";

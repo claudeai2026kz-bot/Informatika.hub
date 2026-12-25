@@ -1,7 +1,8 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { CURRICULUM, REMOVED, RENAMED, SECTIONS } from "./curriculum";
-import { importContent } from "./import-content";
+import { importContent, storeFile } from "./import-content";
+import { existsSync } from "fs";
 import { importGames } from "./games";
 import { applyCleanup, mb } from "../src/lib/cleanup";
 import { hashOf, loadSeedState } from "./seed-state";
@@ -183,6 +184,23 @@ async function main() {
       });
     }
     await state.mark("contributors-1");
+  }
+
+  // 2026-12-25: студенттердің қорғау презентациялары (content/defense/<сынып>-<тоқсан>.pdf).
+  // Сол сынып-тоқсанның қатысушысына бір рет қосылады; әкімші өзі қойған презентацияға тимейді.
+  if (!state.has("defense-decks-1")) {
+    let added = 0;
+    for (const grade of [5, 6, 7, 8, 9, 10, 11]) for (const quarter of [1, 2, 3, 4]) {
+      const rel = `defense/${grade}-${quarter}.pdf`;
+      if (!existsSync(`content/${rel}`)) continue;
+      const c = await db.contributor.findFirst({ where: { role: "MEMBER", grade, quarter, deckPath: null } });
+      if (!c) continue;
+      const f = await storeFile(rel);
+      await db.contributor.update({ where: { id: c.id }, data: { deckPath: f.path } });
+      added++;
+    }
+    console.log(`Қорғау презентациялары қосылды: ${added}`);
+    await state.mark("defense-decks-1");
   }
 
   // Бірінші әкімші тек осы жерде, ортаның айнымалылары арқылы жасалады.
