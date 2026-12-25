@@ -30,6 +30,7 @@ export default async function About() {
     return {
       id: c.id, role: c.role, name: c.name, contribution: c.contribution, description: c.description, grade: c.grade, quarter: c.quarter,
       photo: c.photoPath ? `/api/files/contributor/${c.id}?v=${c.updatedAt.getTime()}` : null,
+      deck: c.deckPath ? `/api/files/deck/${c.id}?v=${c.updatedAt.getTime()}` : null,
       autoLabel: c.grade && c.quarter ? t("{g}-сынып, {q}-тоқсан", { g: c.grade, q: c.quarter }) : t("Жобаға үлес қосқан қатысушы"),
       autoText,
       topics: own.map((x) => x.title),

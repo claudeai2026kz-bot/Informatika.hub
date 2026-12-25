@@ -68,6 +68,13 @@ html[data-theme="read"] .root{--ink:#3b2f22;--soft:#5a4a37;--mute:#7d6a52;--card
 .goal h2{font-size:clamp(26px,3.2vw,38px);line-height:1.12;font-weight:800}.goal p{color:var(--soft);font-size:17px}.goal p+p{margin-top:12px}
 /* терезе */
 .dlg{border:0;padding:0;border-radius:26px;background:var(--card);color:var(--ink);width:min(820px,calc(100% - 28px));max-height:min(760px,calc(100% - 28px));box-shadow:0 50px 110px -30px rgba(8,18,60,.6);overflow:auto}
+.dlg.wide{width:min(1100px,calc(100% - 28px));max-height:calc(100% - 28px)}
+.deck{border-top:1px solid var(--line);padding:22px 24px 24px;display:grid;gap:14px}
+.deckhd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.deckhd h3{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800}.deckhd h3 svg{width:22px;height:22px;color:var(--blue)}
+.deckhd .row{margin-top:0}
+.deck iframe{border-radius:14px;border:1px solid var(--line)}
+.hint{display:block;margin-top:6px;font-size:13px;font-weight:400;color:var(--soft)}
 .dlg::backdrop{background:rgba(13,22,58,.58);backdrop-filter:blur(5px)}
 .dlg[open]{animation:pop .32s cubic-bezier(.2,.8,.2,1)}@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.97)}}
 .dg{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);min-height:440px}

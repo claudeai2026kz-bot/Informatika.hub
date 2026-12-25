@@ -556,6 +556,8 @@ model Contributor {
   contribution String          @default("")
   description  String          @default("")
   photoPath    String?
+  /// Қорғау презентациясы (PDF)
+  deckPath     String?
   grade        Int?
   quarter      Int?
   order        Int             @default(0)

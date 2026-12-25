@@ -15,13 +15,15 @@ function contentDisposition(type: "inline" | "attachment", name: string) {
  *  /api/files/assessment/:id[?dl=1|&part=answers]
  *  /api/files/avatar/:userId
  *  /api/files/contributor/:id       — «Жоба туралы» бетіндегі сурет (бәріне ашық)
+ *  /api/files/deck/:id[?dl=1]       — сол беттегі қорғау презентациясы, PDF (бәріне ашық)
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ kind: string; id: string }> }) {
   const { kind, id } = await params;
   const dl = req.nextUrl.searchParams.get("dl") === "1";
   const part = req.nextUrl.searchParams.get("part");
   // Ашық суреттер (contributor) үшін пайдаланушыны іздемейміз: бетте 26 сурет бар.
-  const user = kind === "contributor" ? null : await getCurrentUser();
+  const open = kind === "contributor" || kind === "deck";
+  const user = open ? null : await getCurrentUser();
   const isAdmin = user?.role === "ADMIN";
 
   let path: string | null | undefined;
@@ -36,6 +38,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
     const c = await db.contributor.findUnique({ where: { id }, select: { photoPath: true } });
     path = c?.photoPath;
     name = "photo";
+  } else if (kind === "deck") {
+    const c = await db.contributor.findUnique({ where: { id }, select: { deckPath: true, name: true } });
+    path = c?.deckPath;
+    name = `Қорғау презентациясы${c?.name ? ` - ${c.name}` : ""}.pdf`;
   } else if (kind === "material") {
     const m = await db.material.findUnique({ where: { id } });
     if (!m || (!m.published && !isAdmin)) return new NextResponse("Табылмады", { status: 404 });
@@ -72,7 +78,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
     return new NextResponse("Табылмады", { status: 404 });
   }
 
-  if (dl && !user && kind !== "contributor") {
+  if (dl && !user && !open) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     url.search = `?next=${encodeURIComponent(req.headers.get("referer") ? new URL(req.headers.get("referer")!).pathname : "/materials")}`;
@@ -84,7 +90,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
     const url = await signedDownloadUrl(path, dl || part === "answers" ? name : undefined);
     if (!url) return new NextResponse("Файл табылмады", { status: 404 });
     await onDownload?.();
-    return NextResponse.redirect(url, { headers: { "Cache-Control": kind === "contributor" ? "private, max-age=1800" : "private, no-store" } });
+    return NextResponse.redirect(url, { headers: { "Cache-Control": open ? "private, max-age=1800" : "private, no-store" } });
   }
 
   try {
@@ -95,7 +101,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
         "Content-Type": mimeFor(path),
         "Content-Length": String(size),
         "Content-Disposition": contentDisposition(dl || part === "answers" ? "attachment" : "inline", name),
-        "Cache-Control": kind === "avatar" || kind === "contributor" ? "private, max-age=300" : "private, no-store",
+        "Cache-Control": kind === "avatar" || open ? "private, max-age=300" : "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },
     });

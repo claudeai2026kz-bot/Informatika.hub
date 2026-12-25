@@ -17,6 +17,8 @@ export type Person = {
   grade: number | null;
   quarter: number | null;
   photo: string | null;
+  /** Қорғау презентациясы (PDF) */
+  deck: string | null;
   /** Әкімші бос қалдырған өрістердің орнына көрсетілетін мәтін. */
   autoLabel: string;
   autoText: string;

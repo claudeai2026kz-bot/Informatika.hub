@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Check, ImageUp, Loader2, X } from "lucide-react";
+import { Check, Download, FileUp, ImageUp, Loader2, Maximize2, Presentation, X } from "lucide-react";
 import { deleteContributor, saveContributor } from "@/app/actions/contributors";
+import { signUpload } from "@/app/actions/admin";
+import PdfFrame from "@/components/PdfFrame";
 import { useT } from "@/lib/i18n/client";
 import type { Person } from "./AboutPeople";
 import Photo from "./Photo";
@@ -25,12 +27,24 @@ async function shrink(file: File, side: number) {
   return new File([blob], "photo.jpg", { type: "image/jpeg" });
 }
 
+/** PDF хостинг шегінен (4,5 МБ) үлкен болуы мүмкін: бұлт қосулы болса, тікелей Supabase-ке жүктейміз. */
+async function uploadDeck(file: File): Promise<string | File> {
+  const signed = await signUpload(file.name, file.size);
+  if (!signed) return file;
+  if ("error" in signed) throw new Error(signed.error);
+  const res = await fetch(signed.url, { method: "PUT", body: file, headers: { "Content-Type": "application/pdf", "x-upsert": "false" } });
+  if (!res.ok) throw new Error("Презентацияны жүктеу мүмкін болмады. Интернетті тексеріп, қайталап көріңіз.");
+  return `__uploaded:${JSON.stringify({ path: signed.path, name: file.name })}`;
+}
+
 export default function PersonDialog({ person, defaultGrade, edit, onClose }: { person: Person | null; defaultGrade: number | null; edit: boolean; onClose: () => void }) {
   const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState(person?.photo ?? null);
   const [error, setError] = useState("");
+  const [deck, setDeck] = useState<File | null>(null);
+  const [dropDeck, setDropDeck] = useState(false);
   const [sure, setSure] = useState(false);
   const [pending, start] = useTransition();
   const main = !!person && person.role !== "MEMBER";
@@ -40,7 +54,7 @@ export default function PersonDialog({ person, defaultGrade, edit, onClose }: { 
   useEffect(() => () => { if (preview?.startsWith("blob:")) URL.revokeObjectURL(preview); }, [preview]);
 
   const run = (act: () => Promise<{ error: string } | { ok: true }>) => start(async () => {
-    const r = await act().catch(() => ({ error: FAILED }));
+    const r = await act().catch((e) => ({ error: e instanceof Error && e.message.length > 20 ? e.message : FAILED }));
     if ("error" in r) setError(r.error);
     else ref.current?.close();
   });
@@ -62,11 +76,16 @@ export default function PersonDialog({ person, defaultGrade, edit, onClose }: { 
     const fd = new FormData(e.currentTarget);
     if (photo) fd.set("photo", photo);
     else if (person?.photo && !preview) fd.set("removePhoto", "1");
-    run(() => saveContributor(person?.id ?? null, fd));
+    fd.delete("deck");
+    if (dropDeck) fd.set("removeDeck", "1");
+    run(async () => {
+      if (deck) fd.set("deck", await uploadDeck(deck));
+      return saveContributor(person?.id ?? null, fd);
+    });
   }
 
   return (
-    <dialog ref={ref} className={s.dlg} aria-label={name} onClose={onClose} onClick={(e) => { if (!edit && e.target === ref.current) ref.current?.close(); }}>
+    <dialog ref={ref} className={`${s.dlg} ${!edit && person?.deck ? s.wide : ""}`} aria-label={name} onClose={onClose} onClick={(e) => { if (!edit && e.target === ref.current) ref.current?.close(); }}>
       <button type="button" className={s.x} aria-label={t("Жабу")} onClick={() => ref.current?.close()}><X /></button>
       {edit ? (
         <form className={s.dg} onSubmit={submit}>
@@ -94,6 +113,16 @@ export default function PersonDialog({ person, defaultGrade, edit, onClose }: { 
               </>
             )}
             <label className={s.field}>{t("Атқарған жұмысы")}<textarea name="description" maxLength={600} defaultValue={person?.description} placeholder={person?.autoText ? `${t("Бос қалдырсаңыз, осы мәтін автоматты көрсетіледі")}: ${person.autoText}` : undefined} /></label>
+            {!main && (
+              <div className={s.field}>{t("Қорғау презентациясы (PDF)")}
+                <div className={s.row}>
+                  <input id="person-deck" className={s.vh} type="file" name="deck" accept="application/pdf,.pdf" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setDeck(f); setDropDeck(false); setError(""); } e.target.value = ""; }} />
+                  <label htmlFor="person-deck" className="btn-ghost cursor-pointer"><FileUp className="h-4 w-4" /> {t(deck || (person?.deck && !dropDeck) ? "Ауыстыру" : "PDF жүктеу")}</label>
+                  {(deck || (person?.deck && !dropDeck)) && <button type="button" className="btn-ghost" onClick={() => { setDeck(null); setDropDeck(!!person?.deck); }}>{t("Алып тастау")}</button>}
+                </div>
+                <span className={s.hint}>{deck ? deck.name : person?.deck && !dropDeck ? t("Презентация жүктелген") : t("PowerPoint файлын алдымен PDF етіп сақтаңыз (50 МБ-қа дейін)")}</span>
+              </div>
+            )}
             {error && <p role="alert" className={s.err}>{t(error)}</p>}
             <div className={s.row}>
               <button className="btn-primary" disabled={pending}>{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {t(pending ? "Күте тұрыңыз…" : "Сақтау")}</button>
@@ -104,6 +133,7 @@ export default function PersonDialog({ person, defaultGrade, edit, onClose }: { 
           </div>
         </form>
       ) : person && (
+        <>
         <div className={s.dg}>
           <Photo src={person.photo} name={name} />
           <div className={s.r}>
@@ -118,6 +148,19 @@ export default function PersonDialog({ person, defaultGrade, edit, onClose }: { 
             )}
           </div>
         </div>
+        {person.deck && (
+          <section className={s.deck} aria-label={t("Қорғау презентациясы")}>
+            <div className={s.deckhd}>
+              <h3><Presentation /> {t("Қорғау презентациясы")}</h3>
+              <div className={s.row}>
+                <a className="btn-ghost" href={person.deck} target="_blank" rel="noopener noreferrer"><Maximize2 className="h-4 w-4" /> {t("Толық экранда ашу")}</a>
+                <a className="btn-primary" href={`${person.deck}&dl=1`}><Download className="h-4 w-4" /> {t("Жүктеп алу")}</a>
+              </div>
+            </div>
+            <PdfFrame src={`${person.deck}#view=FitH&navpanes=0`} title={`${t("Қорғау презентациясы")}: ${name}`} />
+          </section>
+        )}
+        </>
       )}
     </dialog>
   );
